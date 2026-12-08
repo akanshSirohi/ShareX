@@ -1,7 +1,7 @@
 <resources>
     <string name="app_name">ShareX</string>
     <string name="header_end">X</string>
-    <string name="ver">v3.0.0</string>
+    <string name="ver">v3.0.1</string>
     <string name="private_selection_unavailable">Some files could not be prepared. Check available storage or choose files stored on this device.</string>
     <string name="private_selection_save_failed">Could not save the shared files list.</string>
     <string name="join_community">Join community</string>
