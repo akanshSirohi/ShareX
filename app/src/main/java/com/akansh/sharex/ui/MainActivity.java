@@ -126,7 +126,6 @@ public class MainActivity extends AppCompatActivity {
     private NavigationBarView bottomNavigation;
     Dialog qrDialog;
 
-    private static final java.util.concurrent.ExecutorService selectionExecutor = java.util.concurrent.Executors.newSingleThreadExecutor();
     private MaterialSwitch privateModeSwitch;
     DeviceManager deviceManager;
     ActivityResultLauncher<Intent> rootFolderPickerResultLauncher,
@@ -256,7 +255,6 @@ public class MainActivity extends AppCompatActivity {
         currentTheme = themesData.normalizeIndex(utils.loadInt(Constants.WEB_INTERFACE_THEME,0));
 
         privateSelection = new PrivateSelection(this);
-        selectionExecutor.execute(() -> refreshSelectedFiles(null, false));
         privateModeSwitch = findScreenView(R.id.private_mode_toggle);
         privateModeSwitch.setChecked(utils.loadSetting(Constants.PRIVATE_MODE));
         privateModeSwitch.setOnCheckedChangeListener((button, enabled) -> {
@@ -352,6 +350,9 @@ public class MainActivity extends AppCompatActivity {
             try { unregisterReceiver(updateUIReciver); } catch (IllegalArgumentException ignored) { }
         }
         pendingPageActions.clear();
+        if (isFinishing() && !utils.isServiceRunning(ServerService.class)) {
+            PrivateSelection.endSession(this);
+        }
         homePageView = null;
         settingsPageView = null;
         super.onDestroy();
@@ -412,6 +413,7 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void resumeSharingUI() {
+        PrivateSelection.IO.execute(() -> refreshSelectedFiles(null, false));
         synchronizeSharingUI();
         com.akansh.sharex.server.TransferStats.Snapshot activity = com.akansh.sharex.server.TransferStats.snapshot();
         lastSent = activity.sent; lastReceived = activity.received;
@@ -640,6 +642,7 @@ public class MainActivity extends AppCompatActivity {
         }else if(action.equals(Constants.ACTION_UPDATE_UI_STOP)) {
             runOnUiThread(()->{
                 changeUI(Constants.SERVER_OFF);
+                PrivateSelection.IO.execute(() -> refreshSelectedFiles(null, false));
             });
         }
     }
@@ -901,8 +904,6 @@ public class MainActivity extends AppCompatActivity {
         url="";
         TextView address = findScreenView(R.id.connection_address);
         if (address != null) address.setText(R.string.sharing_address_stopped);
-        deviceManager.clearTmp();
-
     }
 
     public void pushLog(String log, boolean scroll) {
@@ -1083,11 +1084,13 @@ public class MainActivity extends AppCompatActivity {
         findScreenView(R.id.select_files_btn).setEnabled(false);
         findScreenView(R.id.select_media_btn).setEnabled(false);
         ((TextView) findScreenView(R.id.selected_files_summary)).setText("Preparing selected files...");
-        selectionExecutor.execute(() -> {
+        long session = PrivateSelection.currentSession();
+        PrivateSelection.IO.execute(() -> {
             try {
-                int failed = privateSelection.add(uris);
-                refreshSelectedFiles(failed > 0 ? getString(R.string.private_selection_unavailable)
-                        : getResources().getQuantityString(R.plurals.files_ready, uris.size(), uris.size()), true);
+                int failed = privateSelection.add(uris, session);
+                String message = failed > 0 ? getString(R.string.private_selection_unavailable)
+                        : getResources().getQuantityString(R.plurals.files_ready, uris.size(), uris.size());
+                refreshSelectedFiles(session == PrivateSelection.currentSession() ? message : null, true);
             } catch (java.io.IOException | RuntimeException error) {
                 Log.w(Constants.LOG_TAG, "Unable to save private share list", error);
                 refreshSelectedFiles(getString(R.string.private_selection_save_failed), true);
@@ -1118,7 +1121,7 @@ public class MainActivity extends AppCompatActivity {
             remove.setText("Remove"); remove.setAllCaps(false);
             remove.setOnClickListener(v -> {
                 remove.setEnabled(false);
-                selectionExecutor.execute(() -> {
+                PrivateSelection.IO.execute(() -> {
                     try {
                         privateSelection.remove(path);
                         refreshSelectedFiles(null, false);

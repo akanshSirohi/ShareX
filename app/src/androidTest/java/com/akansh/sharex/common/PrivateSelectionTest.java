@@ -38,19 +38,20 @@ public class PrivateSelectionTest {
         Files.write(original.toPath(), payload);
         Uri uri = FileProvider.getUriForFile(app, app.getPackageName() + ".provider", original);
         PrivateSelection selection = new PrivateSelection(context);
+        long session = PrivateSelection.currentSession();
 
-        assertEquals(0, selection.add(Arrays.asList(uri, uri)));
+        assertEquals(0, selection.add(Arrays.asList(uri, uri), session));
         assertEquals(1, selection.paths().size());
         File copy = new File(selection.paths().get(0));
         assertNotEquals(original, copy);
         assertArrayEquals(payload, Files.readAllBytes(copy.toPath()));
-        assertEquals(0, selection.add(Collections.singletonList(uri)));
+        assertEquals(0, selection.add(Collections.singletonList(uri), session));
         assertEquals(Collections.singletonList(copy.getAbsolutePath()), selection.paths());
 
         File orphan = new File(files, "shared-selection/177f53f3-65df-4468-acbd-a7dd4f8ca2d5/old.bin");
         assertTrue(orphan.getParentFile().mkdirs());
         assertTrue(orphan.createNewFile());
-        selection.reclaimOrphans();
+        selection.add(Collections.emptyList(), session);
         assertFalse(orphan.getParentFile().exists());
         assertTrue(copy.isFile());
 
@@ -58,5 +59,12 @@ public class PrivateSelectionTest {
         assertFalse(copy.exists());
         assertTrue(original.isFile());
         assertTrue(selection.paths().isEmpty());
+
+        assertEquals(0, selection.add(Arrays.asList(uri, Uri.fromFile(original)), session));
+        assertEquals(2, selection.paths().size());
+        selection.discardStagedCopies();
+        assertFalse(copy.exists());
+        assertTrue(original.isFile());
+        assertEquals(Collections.singletonList(original.getAbsolutePath()), selection.paths());
     }
 }

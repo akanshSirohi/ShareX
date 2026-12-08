@@ -218,7 +218,7 @@ public class ServerUtils {
     public WebResponse serveThumbnail(String path) {
         try {
             Bitmap thumbnail = Glide.with(ctx).asBitmap().load(path).centerCrop()
-                    .diskCacheStrategy(DiskCacheStrategy.ALL).override(100, 100)
+                    .diskCacheStrategy(DiskCacheStrategy.NONE).override(100, 100)
                     .submit(Target.SIZE_ORIGINAL, Target.SIZE_ORIGINAL).get();
             ByteArrayOutputStream output = new ByteArrayOutputStream();
             thumbnail.compress(Bitmap.CompressFormat.JPEG, 100, output);

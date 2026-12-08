@@ -19,6 +19,7 @@ import androidx.core.app.NotificationCompat;
 import com.akansh.sharex.ui.MainActivity;
 import com.akansh.sharex.R;
 import com.akansh.sharex.common.Constants;
+import com.akansh.sharex.common.PrivateSelection;
 import com.akansh.sharex.common.Utils;
 
 
@@ -74,14 +75,12 @@ public class ServerService extends Service {
             } catch (Exception e) {
                 SharingSession.stop();
                 Toast.makeText(this, "Server Error: " + e.getMessage(), Toast.LENGTH_LONG).show();
-                sendLog(Constants.ACTION_UPDATE_UI_STOP,"","");
                 sendLog(Constants.ACTION_MSG,"msg","Try to change ShareX port");
                 stopForeground(true);
                 stopSelf();
             }
         }else if(intent.getAction().equals(Constants.ACTION_STOP_SERVICE)) {
             SharingSession.stop();
-            sendLog(Constants.ACTION_UPDATE_UI_STOP,"","");
             stopForeground(true);
             stopSelf();
             return START_NOT_STICKY;
@@ -107,6 +106,8 @@ public class ServerService extends Service {
             webServerSocket.closeAllConnections();
             webServerSocket.stop();
         }
+        PrivateSelection.endSession(this);
+        sendLog(Constants.ACTION_UPDATE_UI_STOP, "", "");
         sendLog(Constants.ACTION_MSG,"msg","Server Stopped!");
         utils.clearTemp();
         utils.clearThumbs();

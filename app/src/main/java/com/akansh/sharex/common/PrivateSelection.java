@@ -22,14 +22,20 @@ import java.nio.file.LinkOption;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
+import java.util.concurrent.Executor;
+import java.util.concurrent.Executors;
+import java.util.concurrent.atomic.AtomicLong;
 
 /** Owns the private share list and the fallback copies referenced by it. */
 public final class PrivateSelection {
     private static final Object LOCK = new Object();
+    public static final Executor IO = Executors.newSingleThreadExecutor();
+    private static final AtomicLong SESSION = new AtomicLong();
     private static final long MAX_STAGED_BYTES = 10L * 1024 * 1024 * 1024;
     private static final long FREE_SPACE_RESERVE = 64L * 1024 * 1024;
 
@@ -50,27 +56,44 @@ public final class PrivateSelection {
         }
     }
 
-    public int add(List<Uri> uris) throws IOException {
+    public static long currentSession() {
+        return SESSION.get();
+    }
+
+    public static void endSession(Context context) {
+        SESSION.incrementAndGet();
+        Context application = context.getApplicationContext();
+        IO.execute(() -> new PrivateSelection(application).discardStagedCopies());
+    }
+
+    public int add(List<Uri> uris, long session) throws IOException {
         synchronized (LOCK) {
+            if (session != currentSession()) return uris.size();
             Set<String> paths = read();
             prune(copies, paths);
             int failed = 0;
             try {
                 long remaining = MAX_STAGED_BYTES;
+                boolean changed = false;
                 for (String path : paths) {
                     File file = new File(path);
                     if (isStaged(file)) remaining -= file.length();
                 }
                 for (Uri uri : uris) {
+                    if (session != currentSession()) return uris.size();
                     try {
-                        File file = resolve(uri, paths, remaining);
-                        if (paths.add(file.getAbsolutePath()) && isStaged(file)) remaining -= file.length();
+                        File file = resolve(uri, paths, remaining, session);
+                        if (paths.add(file.getAbsolutePath())) {
+                            changed = true;
+                            if (isStaged(file)) remaining -= file.length();
+                        }
                     } catch (IOException | RuntimeException error) {
                         Log.w(Constants.LOG_TAG, "Unable to prepare selected file", error);
                         failed++;
                     }
                 }
-                save(paths);
+                if (session != currentSession()) return uris.size();
+                if (changed) save(paths);
             } finally {
                 prune(copies, read());
             }
@@ -86,17 +109,27 @@ public final class PrivateSelection {
         }
     }
 
-    public void reclaimOrphans() {
+    public void discardStagedCopies() {
         synchronized (LOCK) {
+            // These snapshots belong to the ended session. Free space even if the list cannot be rewritten.
+            Set<String> paths;
             try {
-                prune(copies, read());
+                paths = read();
             } catch (IOException | RuntimeException error) {
-                Log.w(Constants.LOG_TAG, "Unable to clean private selections", error);
+                Log.w(Constants.LOG_TAG, "Unable to read private share list during cleanup", error);
+                return;
+            } finally {
+                prune(copies, Collections.emptySet());
+            }
+            try {
+                if (paths.removeIf(path -> isStaged(new File(path)))) save(paths);
+            } catch (IOException | RuntimeException error) {
+                Log.w(Constants.LOG_TAG, "Unable to update private share list after cleanup", error);
             }
         }
     }
 
-    private File resolve(Uri uri, Set<String> paths, long remaining) throws IOException {
+    private File resolve(Uri uri, Set<String> paths, long remaining, long session) throws IOException {
         String resolved = null;
         try {
             resolved = UriResolverUtil.getPath(context, uri);
@@ -140,6 +173,7 @@ public final class PrivateSelection {
                 long nextSpaceCheck = 0;
                 int count;
                 while ((count = input.read(buffer)) != -1) {
+                    if (session != currentSession()) throw new IOException("Sharing session ended");
                     if (copied + count > available) throw new IOException("Private share storage limit reached");
                     if (copied >= nextSpaceCheck) {
                         if (directory.getUsableSpace() < FREE_SPACE_RESERVE + 1024 * 1024) {
