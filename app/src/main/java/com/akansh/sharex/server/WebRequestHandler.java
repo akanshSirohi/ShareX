@@ -48,6 +48,7 @@ import io.netty.channel.ChannelProgressivePromise;
 import io.netty.handler.codec.http.DefaultFullHttpResponse;
 import io.netty.handler.codec.http.DefaultHttpContent;
 import io.netty.handler.codec.http.DefaultHttpResponse;
+import io.netty.handler.codec.http.DefaultHttpRequest;
 import io.netty.handler.codec.http.FullHttpResponse;
 import io.netty.handler.codec.http.HttpHeaderNames;
 import io.netty.handler.codec.http.HttpHeaderValues;
@@ -56,6 +57,8 @@ import io.netty.handler.codec.http.HttpRequest;
 import io.netty.handler.codec.http.HttpResponse;
 import io.netty.handler.codec.http.HttpResponseStatus;
 import io.netty.handler.codec.http.HttpVersion;
+import io.netty.handler.codec.http.HttpContent;
+import io.netty.handler.codec.http.HttpUtil;
 import io.netty.handler.codec.http.LastHttpContent;
 import io.netty.handler.codec.http.QueryStringDecoder;
 import io.netty.handler.codec.http.multipart.Attribute;
@@ -72,6 +75,7 @@ final class WebRequestHandler {
     private final FileOperations fileOperations;
     private final WebPasswordSettings passwordSettings;
     private final PluginAccessManager pluginAccess;
+    private final UploadStorage uploadStorage;
     private final LoginLimiter loginLimiter = new LoginLimiter();
     private volatile String root = Environment.getExternalStorageDirectory().getAbsolutePath();
     private volatile String pluginDevDir;
@@ -91,6 +95,7 @@ final class WebRequestHandler {
         this.fileOperations = new FileOperations(utils);
         this.passwordSettings = new WebPasswordSettings(context);
         this.pluginAccess = new PluginAccessManager(context);
+        this.uploadStorage = new UploadStorage(context);
     }
 
     void setRoot(String root) { this.root = root; }
@@ -113,6 +118,9 @@ final class WebRequestHandler {
         private java.io.ByteArrayOutputStream passwordBody;
         private HttpPostRequestDecoder decoder;
         private File uploadDirectory;
+        private File stagingDirectory;
+        private long reservedUploadBytes;
+        private long nextUploadSpaceCheck;
         private long uploadId;
         private final Set<FileUpload> uploadParts = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
 
@@ -153,23 +161,20 @@ final class WebRequestHandler {
                     }
                     if (HttpMethod.POST.equals(request.method()) && pathOf(request).equals("/ShareX/uploadFile")) {
                         beginUpload(request);
-                        if (message instanceof LastHttpContent) {
-                            decoder.offer((io.netty.handler.codec.http.HttpContent) message);
-                    trackUploadBytes();
-                            finishUpload(ctx);
-                        }
+                        if (message instanceof HttpContent) readUpload(ctx, (HttpContent) message);
                         return;
                     }
                     if (message instanceof LastHttpContent) routeAndReply(ctx, request);
                 } else if (message instanceof io.netty.handler.codec.http.HttpContent && passwordBody != null) {
                     readPassword(ctx, (io.netty.handler.codec.http.HttpContent)message);
-                } else if (message instanceof io.netty.handler.codec.http.HttpContent && decoder != null) {
-                    decoder.offer((io.netty.handler.codec.http.HttpContent) message);
-                    trackUploadBytes();
-                    if (message instanceof LastHttpContent) finishUpload(ctx);
+                } else if (message instanceof HttpContent && decoder != null) {
+                    readUpload(ctx, (HttpContent) message);
                 } else if (message instanceof LastHttpContent && request != null) {
                     routeAndReply(ctx, request);
                 }
+            } catch (UploadStorage.Rejected e) {
+                cleanupUpload();
+                reply(ctx, WebResponse.text(e.status, e.getMessage()));
             } catch (SecurityException e) {
                 cleanupUpload();
                 reply(ctx, WebResponse.text(403, "Access denied"));
@@ -203,6 +208,9 @@ final class WebRequestHandler {
         }
 
         private void beginUpload(HttpRequest httpRequest) throws Exception {
+            if (!HttpPostRequestDecoder.isMultipart(httpRequest)) {
+                throw new IllegalArgumentException("Expected multipart upload");
+            }
             boolean privateMode = utils.loadSetting(Constants.PRIVATE_MODE);
             if (privateMode) {
                 uploadDirectory = new File(Environment.getExternalStorageDirectory(), "ShareX");
@@ -213,15 +221,41 @@ final class WebRequestHandler {
                 uploadDirectory = resolveInside(new File(root), location);
             }
             if (!uploadDirectory.isDirectory() && !uploadDirectory.mkdirs()) throw new IllegalArgumentException("Invalid upload folder");
+            long declaredBytes = HttpUtil.getContentLength(httpRequest, -1L);
+            if (declaredBytes > UploadStorage.MAX_REQUEST_BYTES) {
+                throw new UploadStorage.Rejected(413, "Upload is too large. Maximum file payload is 10 GiB.");
+            }
+            stagingDirectory = uploadStorage.stagingDirectory(uploadDirectory);
+            UploadStorage.requireSpace(stagingDirectory, Math.max(0, declaredBytes));
+            if (!UploadStorage.sameDevice(stagingDirectory, uploadDirectory)) {
+                UploadStorage.requireSpace(uploadDirectory, Math.max(0, declaredBytes));
+            }
             DefaultHttpDataFactory factory = new DefaultHttpDataFactory(true);
-            File decoderDirectory = new File(context.getCacheDir(), "http-upload");
-            if (!decoderDirectory.exists() && !decoderDirectory.mkdirs()) throw new IllegalStateException("Unable to create upload cache");
-            factory.setBaseDir(decoderDirectory.getAbsolutePath());
+            factory.setBaseDir(stagingDirectory.getAbsolutePath());
             factory.setDeleteOnExit(false);
-            factory.setMaxLimit(10L * 1024 * 1024 * 1024);
-            decoder = new HttpPostRequestDecoder(factory, httpRequest, StandardCharsets.UTF_8);
+            factory.setMaxLimit(UploadStorage.MAX_FILE_BYTES);
+            // Pass headers only so every body chunk goes through the same budget check.
+            HttpRequest headers = new DefaultHttpRequest(httpRequest.protocolVersion(),
+                    httpRequest.method(), httpRequest.uri(), httpRequest.headers());
+            decoder = new HttpPostRequestDecoder(factory, headers, StandardCharsets.UTF_8);
             decoder.setDiscardThreshold(1024 * 1024);
             uploadId = TransferStats.begin(true, 0, "files");
+        }
+
+        private void readUpload(ChannelHandlerContext ctx, HttpContent content) throws Exception {
+            int bytes = content.content().readableBytes();
+            if (bytes > UploadStorage.MAX_REQUEST_BYTES - reservedUploadBytes) {
+                throw new UploadStorage.Rejected(413, "Upload is too large. Maximum file payload is 10 GiB.");
+            }
+            if (reservedUploadBytes + bytes > nextUploadSpaceCheck) {
+                UploadStorage.requireSpace(stagingDirectory, UploadStorage.SPACE_CHECK_INTERVAL);
+                nextUploadSpaceCheck = reservedUploadBytes + UploadStorage.SPACE_CHECK_INTERVAL;
+            }
+            UploadStorage.reserve(bytes);
+            reservedUploadBytes += bytes;
+            decoder.offer(content);
+            trackUploadBytes();
+            if (content instanceof LastHttpContent) finishUpload(ctx);
         }
 
         private void finishUpload(ChannelHandlerContext ctx) throws Exception {
@@ -236,28 +270,21 @@ final class WebRequestHandler {
                 String name = safeUploadName(upload.getFilename());
                 File destination = new File(uploadDirectory, name);
                 if (!destination.createNewFile()) destination = uniqueDestination(uploadDirectory, name);
-                File partial = File.createTempFile(".sharex-upload-", ".part", uploadDirectory);
                 try {
-                    try (FileInputStream input = new FileInputStream(upload.getFile());
-                         java.io.FileOutputStream output = new java.io.FileOutputStream(partial)) {
-                        byte[] buffer = new byte[64 * 1024];
-                        int read;
-                        while ((read = input.read(buffer)) != -1) output.write(buffer, 0, read);
-                    }
-                } catch (Exception e) {
-                    partial.delete();
+                    uploadStorage.publish(upload.getFile(), destination);
+                } catch (Exception error) {
                     destination.delete();
-                    throw e;
+                    throw error;
                 }
-                if (!partial.renameTo(destination)) {
-                    partial.delete();
-                    destination.delete();
-                    throw new IllegalStateException("Unable to store uploaded file");
+                upload.delete();
+                try {
+                    String mime = utils.getMimeType(destination);
+                    if (mime != null && mime.startsWith("image")) utils.verifyImage(destination);
+                    else if (mime != null && mime.startsWith("video")) utils.verifyVideo(destination);
+                    pushHistory(destination, Constants.ITEM_TYPE_RECEIVED);
+                } catch (RuntimeException error) {
+                    Log.w(Constants.LOG_TAG, "Unable to record completed upload", error);
                 }
-                String mime = utils.getMimeType(destination);
-                if (mime != null && mime.startsWith("image")) utils.verifyImage(destination);
-                else if (mime != null && mime.startsWith("video")) utils.verifyVideo(destination);
-                pushHistory(destination, Constants.ITEM_TYPE_RECEIVED);
                 sendLog("msg", "msg", "File received: " + name);
                 count++;
             }
@@ -269,12 +296,16 @@ final class WebRequestHandler {
         }
 
         private void cleanupUpload() {
-            TransferStats.finish(uploadId, false);
-            uploadId = 0;
-            uploadParts.clear();
-            if (decoder != null) {
-                decoder.destroy();
+            try {
+                if (decoder != null) decoder.destroy();
+            } finally {
                 decoder = null;
+                uploadParts.clear();
+                UploadStorage.release(reservedUploadBytes);
+                reservedUploadBytes = 0;
+                nextUploadSpaceCheck = 0;
+                TransferStats.finish(uploadId, false);
+                uploadId = 0;
             }
         }
 

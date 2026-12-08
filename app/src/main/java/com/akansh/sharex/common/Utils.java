@@ -28,7 +28,6 @@ import java.net.NetworkInterface;
 import java.net.URLDecoder;
 import java.text.DecimalFormat;
 import java.util.Collections;
-import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -40,7 +39,6 @@ import static android.content.Context.MODE_PRIVATE;
 import com.akansh.sharex.BuildConfig;
 import com.akansh.sharex.ui.CustomTypefaceSpan;
 import com.akansh.sharex.R;
-import com.akansh.sharex.server.UriResolverUtil;
 
 
 public class Utils {
@@ -409,46 +407,6 @@ public class Utils {
         return null;
     }
 
-    public String filePickerUriResolve(Uri uri) {
-        if (uri == null) return null;
-        try {
-            if ("file".equals(uri.getScheme())) {
-                File file = new File(uri.getPath());
-                if (file.isFile() && file.canRead()) return file.getAbsolutePath();
-            }
-            String resolved = null;
-            try { resolved = UriResolverUtil.getPath(ctx, uri); } catch (Exception ignored) { }
-            if (resolved != null) {
-                File file = new File(resolved);
-                if (file.isFile() && file.canRead()) return file.getAbsolutePath();
-            }
-            String name = "Shared file";
-            try (android.database.Cursor cursor = ctx.getContentResolver().query(uri,
-                    new String[]{android.provider.OpenableColumns.DISPLAY_NAME}, null, null, null)) {
-                if (cursor != null && cursor.moveToFirst()) name = cursor.getString(0);
-            }
-            if (name == null || name.trim().isEmpty()) name = "Shared file";
-            name = name.replaceAll("[\\\\/\\r\\n]", "_");
-            if (name.equals(".") || name.equals("..")) name = "Shared file";
-            File directory = new File(ctx.getFilesDir(), "shared-selection/" + java.util.UUID.randomUUID());
-            if (!directory.mkdirs()) return null;
-            File destination = new File(directory, name);
-            try (java.io.InputStream input = ctx.getContentResolver().openInputStream(uri);
-                    FileOutputStream output = new FileOutputStream(destination)) {
-                if (input == null) throw new java.io.IOException("Unreadable file");
-                byte[] buffer = new byte[64 * 1024];
-                int count;
-                while ((count = input.read(buffer)) != -1) output.write(buffer, 0, count);
-            } catch (Exception e) {
-                destination.delete(); directory.delete(); throw e;
-            }
-            return destination.getAbsolutePath();
-        } catch (Exception e) {
-            Log.e(Constants.LOG_TAG, "Unable to prepare selected file", e);
-            return null;
-        }
-    }
-
     // Extract Plugin UID From URL
     public static String extractPluginUID(String url) {
         String pattern = "/SharexApp/([\\w-]+)(?:/[^/]+)*/?";
@@ -482,34 +440,6 @@ public class Utils {
         }catch (Exception e) {
             return false;
         }
-    }
-
-    public synchronized void pListWriter(List<String> paths) {
-        // Atomic replacement prevents a request from reading a partly written whitelist.
-        android.util.AtomicFile file = new android.util.AtomicFile(new File(ctx.getFilesDir().getParentFile(), "pFilesList.bin"));
-        FileOutputStream output = null;
-        try {
-            output = file.startWrite();
-            String data = String.join("\n", new java.util.LinkedHashSet<>(paths));
-            output.write(data.getBytes(java.nio.charset.StandardCharsets.UTF_8));
-            file.finishWrite(output);
-        } catch (Exception e) {
-            if (output != null) file.failWrite(output);
-            Log.e(Constants.LOG_TAG, "Unable to save selected files", e);
-        }
-    }
-
-    public List<String> pListReader() {
-        List<String> paths = new java.util.ArrayList<>();
-        File file = new File(ctx.getFilesDir().getParentFile(), "pFilesList.bin");
-        try (java.io.BufferedReader reader = new java.io.BufferedReader(new java.io.FileReader(file))) {
-            String path;
-            while ((path = reader.readLine()) != null) {
-                File selected = new File(path);
-                if (selected.isFile() && selected.canRead() && !paths.contains(path)) paths.add(path);
-            }
-        } catch (java.io.IOException ignored) { }
-        return paths;
     }
 
     public void junkCleaner() {

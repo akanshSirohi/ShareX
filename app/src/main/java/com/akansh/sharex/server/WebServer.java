@@ -19,7 +19,10 @@ import io.netty.channel.Channel;
 import io.netty.channel.ChannelInitializer;
 import io.netty.channel.ChannelOption;
 import io.netty.channel.EventLoopGroup;
+import io.netty.channel.group.ChannelGroup;
+import io.netty.channel.group.DefaultChannelGroup;
 import io.netty.util.concurrent.DefaultEventExecutorGroup;
+import io.netty.util.concurrent.GlobalEventExecutor;
 import io.netty.channel.nio.NioEventLoopGroup;
 import io.netty.channel.socket.SocketChannel;
 import io.netty.channel.socket.nio.NioServerSocketChannel;
@@ -40,6 +43,7 @@ public final class WebServer {
     private EventLoopGroup bossGroup;
     private EventLoopGroup workerGroup;
     private DefaultEventExecutorGroup requestExecutorGroup;
+    private ChannelGroup connections;
     private Channel channel;
     private SslContext sslContext;
 
@@ -78,6 +82,8 @@ public final class WebServer {
         bossGroup = new NioEventLoopGroup(1);
         workerGroup = new NioEventLoopGroup();
         requestExecutorGroup = new DefaultEventExecutorGroup(Math.max(2, Math.min(8, Runtime.getRuntime().availableProcessors())));
+        ChannelGroup activeConnections = new DefaultChannelGroup(GlobalEventExecutor.INSTANCE, true);
+        connections = activeConnections;
         try {
             ServerBootstrap bootstrap = new ServerBootstrap()
                     .group(bossGroup, workerGroup)
@@ -88,6 +94,7 @@ public final class WebServer {
                     .childHandler(new ChannelInitializer<SocketChannel>() {
                         @Override
                         protected void initChannel(SocketChannel socket) {
+                            activeConnections.add(socket);
                             if (sslContext != null) socket.pipeline().addLast("ssl", sslContext.newHandler(socket.alloc()));
                             socket.pipeline().addLast("readTimeout", new ReadTimeoutHandler(120, TimeUnit.SECONDS));
                             socket.pipeline().addLast("writeTimeout", new WriteTimeoutHandler(120, TimeUnit.SECONDS));
@@ -128,13 +135,13 @@ public final class WebServer {
 
     public synchronized void closeAllConnections() {
         if (channel != null) channel.close().syncUninterruptibly();
+        if (connections != null) connections.close().awaitUninterruptibly();
     }
 
     public synchronized void stop() {
-        if (channel != null) {
-            channel.close().syncUninterruptibly();
-            channel = null;
-        }
+        closeAllConnections();
+        channel = null;
+        connections = null;
         if (requestExecutorGroup != null) {
             requestExecutorGroup.shutdownGracefully(0, 5, TimeUnit.SECONDS).syncUninterruptibly();
             requestExecutorGroup = null;

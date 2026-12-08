@@ -10,10 +10,13 @@ import androidx.test.core.app.ApplicationProvider;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import com.akansh.sharex.common.Constants;
 import com.akansh.sharex.common.Utils;
+import com.akansh.sharex.transfer_history.HistoryDBHelper;
 import io.netty.buffer.Unpooled;
 import io.netty.channel.embedded.EmbeddedChannel;
 import io.netty.handler.codec.http.*;
 import java.nio.charset.StandardCharsets;
+import java.io.File;
+import java.nio.file.Files;
 import java.net.InetSocketAddress;
 import java.net.SocketAddress;
 import java.util.UUID;
@@ -112,5 +115,49 @@ public class WebAuthenticationTest {
             devices.addDevice(id, Constants.DEVICE_TYPE_PERMANENT);
             assertTrue(devices.isSecureApproved(id, true));
         } finally { context.clean(); }
+    }
+
+    @Test public void multipartUploadPublishesFilesAndRejectsOversizedRequests() throws Exception {
+        IsolatedContext context = new IsolatedContext();
+        Utils utils = new Utils(context);
+        WebRequestHandler handler = new WebRequestHandler(context, utils, new ServerUtils(context));
+        File folder = Files.createTempDirectory(context.getCacheDir().toPath(), "upload-test-").toFile();
+        handler.setRoot(folder.getAbsolutePath());
+        utils.saveSetting(Constants.PRIVATE_MODE, false);
+        String secret = WebSecurity.randomToken();
+        String payload = "--sample\r\nContent-Disposition: form-data; name=\"file_0\"; filename=\"test.txt\""
+                + "\r\nContent-Type: text/plain\r\n\r\nhello\r\n--sample--\r\n";
+        try (DeviceManager devices = new DeviceManager(context)) {
+            devices.addDevice(WebSecurity.browserId(secret), Constants.DEVICE_TYPE_PERMANENT, "Test browser");
+            for (boolean oversized : new boolean[]{true, false}) {
+                FullHttpRequest request = new DefaultFullHttpRequest(HttpVersion.HTTP_1_1, HttpMethod.POST,
+                        "/ShareX/uploadFile", Unpooled.copiedBuffer(payload, StandardCharsets.UTF_8));
+                request.headers().set("Cookie", "sx_browser=" + secret)
+                        .set("Host", "127.0.0.1:6060").set("Origin", "http://127.0.0.1:6060")
+                        .set(HttpHeaderNames.CONTENT_TYPE, "multipart/form-data; boundary=sample");
+                HttpUtil.setContentLength(request, oversized ? UploadStorage.MAX_REQUEST_BYTES + 1 : request.content().readableBytes());
+                EmbeddedChannel channel = new EmbeddedChannel(handler.newChannelHandler()) {
+                    @Override protected SocketAddress remoteAddress0() { return new InetSocketAddress("127.0.0.1", 12345); }
+                };
+                try {
+                    channel.writeInbound(request);
+                    FullHttpResponse response = channel.readOutbound();
+                    assertNotNull(response);
+                    try {
+                        assertEquals(response.content().toString(StandardCharsets.UTF_8),
+                                oversized ? 413 : 200, response.status().code());
+                    } finally { response.release(); }
+                    File uploaded = new File(folder, "test.txt");
+                    if (oversized) assertFalse(uploaded.exists());
+                    else assertArrayEquals("hello".getBytes(StandardCharsets.UTF_8), Files.readAllBytes(uploaded.toPath()));
+                } finally { channel.finishAndReleaseAll(); }
+            }
+            assertArrayEquals(new String[]{"test.txt"}, folder.list());
+        } finally {
+            handler.shutdown();
+            utils.deleteDirectory(folder);
+            context.getBaseContext().deleteDatabase(context.prefix + HistoryDBHelper.DATABASE_NAME);
+            context.clean();
+        }
     }
 }

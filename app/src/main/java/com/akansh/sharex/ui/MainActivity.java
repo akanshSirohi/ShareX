@@ -61,6 +61,7 @@ import com.akansh.sharex.common.GenerateQR;
 import com.akansh.sharex.common.EdgeToEdge;
 import com.akansh.sharex.common.WifiApManager;
 import com.akansh.sharex.common.Constants;
+import com.akansh.sharex.common.PrivateSelection;
 import com.akansh.sharex.common.Utils;
 import com.akansh.sharex.server.DeviceManager;
 import com.akansh.sharex.server.ServerService;
@@ -117,13 +118,15 @@ public class MainActivity extends AppCompatActivity {
 
     private ImageView main_bg,second_bg;
     BroadcastReceiver updateUIReciver;
-    List<String> pmode_send_images = new ArrayList<>(), pmode_send_files = new ArrayList<>(), pmode_send_final_files = new ArrayList<>();
+    private List<String> selectedFiles = new ArrayList<>();
+    private PrivateSelection privateSelection;
+    private boolean preparingSelection;
     ThemesData themesData = new ThemesData();
     private DrawerLayout drawerLayout;
     private NavigationBarView bottomNavigation;
     Dialog qrDialog;
 
-    private final java.util.concurrent.ExecutorService selectionExecutor = java.util.concurrent.Executors.newSingleThreadExecutor();
+    private static final java.util.concurrent.ExecutorService selectionExecutor = java.util.concurrent.Executors.newSingleThreadExecutor();
     private MaterialSwitch privateModeSwitch;
     DeviceManager deviceManager;
     ActivityResultLauncher<Intent> rootFolderPickerResultLauncher,
@@ -222,9 +225,9 @@ public class MainActivity extends AppCompatActivity {
         }));
 
         mutipleFilesActivityResultLauncher = registerForActivityResult(
-                new ActivityResultContracts.StartActivityForResult(), result -> whenSharingPagesReady(() -> addPickedFiles(result, false)));
+                new ActivityResultContracts.StartActivityForResult(), result -> whenSharingPagesReady(() -> addPickedFiles(result)));
         gallerySelectorActivityResultLauncher = registerForActivityResult(
-                new ActivityResultContracts.StartActivityForResult(), result -> whenSharingPagesReady(() -> addPickedFiles(result, true)));
+                new ActivityResultContracts.StartActivityForResult(), result -> whenSharingPagesReady(() -> addPickedFiles(result)));
 
     }
 
@@ -252,7 +255,8 @@ public class MainActivity extends AppCompatActivity {
 
         currentTheme = themesData.normalizeIndex(utils.loadInt(Constants.WEB_INTERFACE_THEME,0));
 
-        pmode_send_files.addAll(utils.pListReader());
+        privateSelection = new PrivateSelection(this);
+        selectionExecutor.execute(() -> refreshSelectedFiles(null, false));
         privateModeSwitch = findScreenView(R.id.private_mode_toggle);
         privateModeSwitch.setChecked(utils.loadSetting(Constants.PRIVATE_MODE));
         privateModeSwitch.setOnCheckedChangeListener((button, enabled) -> {
@@ -347,7 +351,6 @@ public class MainActivity extends AppCompatActivity {
         if (updateUIReciver != null) {
             try { unregisterReceiver(updateUIReciver); } catch (IllegalArgumentException ignored) { }
         }
-        selectionExecutor.shutdown();
         pendingPageActions.clear();
         homePageView = null;
         settingsPageView = null;
@@ -1025,21 +1028,34 @@ public class MainActivity extends AppCompatActivity {
         updateSelectedFilesUI();
     }
 
-    private void mergeAndUpdatePFilesList() {
-        java.util.LinkedHashSet<String> paths = new java.util.LinkedHashSet<>(pmode_send_files);
-        paths.addAll(pmode_send_images);
-        pmode_send_final_files = new ArrayList<>(paths);
-        utils.pListWriter(pmode_send_final_files);
-        updateSelectedFilesUI();
+    private void refreshSelectedFiles(String message, boolean finishedPreparing) {
+        List<String> paths;
+        try {
+            paths = privateSelection.paths();
+        } catch (java.io.IOException error) {
+            Log.w(Constants.LOG_TAG, "Unable to read private share list", error);
+            paths = null;
+        }
+        List<String> updated = paths;
+        runOnUiThread(() -> {
+            if (isDestroyed() || homePageView == null) return;
+            if (updated != null) selectedFiles = updated;
+            if (finishedPreparing) preparingSelection = false;
+            if (!preparingSelection) {
+                updateSelectedFilesUI();
+                findScreenView(R.id.select_files_btn).setEnabled(true);
+                findScreenView(R.id.select_media_btn).setEnabled(true);
+            }
+            if (message != null) showSnackbar(message);
+        });
     }
 
     private void updateSelectedFilesUI() {
-        java.util.LinkedHashSet<String> paths = new java.util.LinkedHashSet<>(pmode_send_files);
-        paths.addAll(pmode_send_images);
         TextView summary = findScreenView(R.id.selected_files_summary);
-        summary.setText(paths.isEmpty() ? getString(R.string.no_files_selected)
-                : getResources().getQuantityString(R.plurals.files_selected, paths.size(), paths.size()));
-        findScreenView(R.id.manage_files_btn).setVisibility(paths.isEmpty() ? View.GONE : View.VISIBLE);
+        int count = selectedFiles.size();
+        summary.setText(count == 0 ? getString(R.string.no_files_selected)
+                : getResources().getQuantityString(R.plurals.files_selected, count, count));
+        findScreenView(R.id.manage_files_btn).setVisibility(count == 0 ? View.GONE : View.VISIBLE);
     }
 
     private void openFilePicker(boolean media) {
@@ -1048,7 +1064,7 @@ public class MainActivity extends AppCompatActivity {
         intent.setType("*/*");
         intent.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
         if (media) intent.putExtra(Intent.EXTRA_MIME_TYPES, new String[]{"image/*", "video/*"});
-        intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
+        intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
         try {
             (media ? gallerySelectorActivityResultLauncher : mutipleFilesActivityResultLauncher).launch(intent);
         } catch (android.content.ActivityNotFoundException e) {
@@ -1056,39 +1072,30 @@ public class MainActivity extends AppCompatActivity {
         }
     }
 
-    private void addPickedFiles(ActivityResult result, boolean media) {
+    private void addPickedFiles(ActivityResult result) {
         if (result.getResultCode() != Activity.RESULT_OK || result.getData() == null) return;
         Intent data = result.getData();
         List<Uri> uris = new ArrayList<>();
         if (data.getClipData() != null) {
             for (int i = 0; i < data.getClipData().getItemCount(); i++) uris.add(data.getClipData().getItemAt(i).getUri());
         } else if (data.getData() != null) uris.add(data.getData());
+        preparingSelection = true;
         findScreenView(R.id.select_files_btn).setEnabled(false);
         findScreenView(R.id.select_media_btn).setEnabled(false);
         ((TextView) findScreenView(R.id.selected_files_summary)).setText("Preparing selected files...");
         selectionExecutor.execute(() -> {
-            List<String> paths = new ArrayList<>();
-            for (Uri uri : uris) {
-                try { getContentResolver().takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION); }
-                catch (SecurityException ignored) { }
-                String path = utils.filePickerUriResolve(uri);
-                if (path != null && !paths.contains(path)) paths.add(path);
+            try {
+                int failed = privateSelection.add(uris);
+                refreshSelectedFiles(failed > 0 ? getString(R.string.private_selection_unavailable)
+                        : getResources().getQuantityString(R.plurals.files_ready, uris.size(), uris.size()), true);
+            } catch (java.io.IOException | RuntimeException error) {
+                Log.w(Constants.LOG_TAG, "Unable to save private share list", error);
+                refreshSelectedFiles(getString(R.string.private_selection_save_failed), true);
             }
-            runOnUiThread(() -> {
-                List<String> selected = media ? pmode_send_images : pmode_send_files;
-                for (String path : paths) if (!selected.contains(path)) selected.add(path);
-                mergeAndUpdatePFilesList();
-                findScreenView(R.id.select_files_btn).setEnabled(true);
-                findScreenView(R.id.select_media_btn).setEnabled(true);
-                if (paths.size() < uris.size()) showSnackbar("Some files could not be read. Choose them again from device storage.");
-                else showSnackbar(getResources().getQuantityString(R.plurals.files_ready, paths.size(), paths.size()));
-            });
         });
     }
 
     private void reviewSelectedFiles() {
-        java.util.LinkedHashSet<String> paths = new java.util.LinkedHashSet<>(pmode_send_files);
-        paths.addAll(pmode_send_images);
         BottomSheetDialog sheet = new BottomSheetDialog(this);
         android.widget.LinearLayout content = new android.widget.LinearLayout(this);
         content.setOrientation(android.widget.LinearLayout.VERTICAL);
@@ -1100,7 +1107,7 @@ public class MainActivity extends AppCompatActivity {
         android.widget.ScrollView scroll = new android.widget.ScrollView(this);
         android.widget.LinearLayout list = new android.widget.LinearLayout(this);
         list.setOrientation(android.widget.LinearLayout.VERTICAL);
-        for (String path : paths) {
+        for (String path : selectedFiles) {
             android.widget.LinearLayout row = new android.widget.LinearLayout(this);
             row.setGravity(android.view.Gravity.CENTER_VERTICAL);
             TextView name = new TextView(this);
@@ -1110,9 +1117,25 @@ public class MainActivity extends AppCompatActivity {
             com.google.android.material.button.MaterialButton remove = new com.google.android.material.button.MaterialButton(this, null, com.google.android.material.R.attr.borderlessButtonStyle);
             remove.setText("Remove"); remove.setAllCaps(false);
             remove.setOnClickListener(v -> {
-                pmode_send_files.remove(path); pmode_send_images.remove(path);
-                mergeAndUpdatePFilesList(); list.removeView(row);
-                if (list.getChildCount() == 0) sheet.dismiss();
+                remove.setEnabled(false);
+                selectionExecutor.execute(() -> {
+                    try {
+                        privateSelection.remove(path);
+                        refreshSelectedFiles(null, false);
+                        runOnUiThread(() -> {
+                            if (isDestroyed()) return;
+                            list.removeView(row);
+                            if (list.getChildCount() == 0) sheet.dismiss();
+                        });
+                    } catch (java.io.IOException | RuntimeException error) {
+                        Log.w(Constants.LOG_TAG, "Unable to remove private share", error);
+                        runOnUiThread(() -> {
+                            if (isDestroyed()) return;
+                            remove.setEnabled(true);
+                            showSnackbar(getString(R.string.private_selection_save_failed));
+                        });
+                    }
+                });
             });
             row.addView(remove); list.addView(row);
         }

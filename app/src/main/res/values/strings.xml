@@ -2,6 +2,8 @@
     <string name="app_name">ShareX</string>
     <string name="header_end">X</string>
     <string name="ver">v3.0.0</string>
+    <string name="private_selection_unavailable">Some files could not be prepared. Check available storage or choose files stored on this device.</string>
+    <string name="private_selection_save_failed">Could not save the shared files list.</string>
     <string name="sutitle">By Akansh Sirohi</string>
     <string name="instructions">Share files between nearby devices. Connect both devices to the same Wi-Fi network, start sharing, then scan the QR code or open the address on the other device. ShareX works offline for local file sharing. Private Mode lets you choose exactly which files are available.</string>
     <string name="note">Another device should be on same network or connected with your device hotspot.</string>

@@ -10,6 +10,7 @@ import android.content.Intent;
 import android.graphics.Color;
 import android.os.Build;
 import android.os.IBinder;
+import android.util.Log;
 import android.widget.Toast;
 
 import androidx.annotation.Nullable;
@@ -92,11 +93,14 @@ public class ServerService extends Service {
     public void onDestroy() {
         SharingSession.stop();
         new PluginAccessManager(this).clearSessionGrants();
-        try (DeviceManager devices = new DeviceManager(this)) { devices.clearTmp(); }
+        try (DeviceManager devices = new DeviceManager(this)) {
+            devices.clearTmp();
+        } catch (android.database.sqlite.SQLiteException error) {
+            Log.w(Constants.LOG_TAG, "Unable to clear temporary devices", error);
+        }
         TransferStats.flush();
         stopForeground(true);
         if(webServer!=null) {
-            webServer.closeAllConnections();
             webServer.stop();
         }
         if(webServerSocket!= null) {
@@ -104,7 +108,6 @@ public class ServerService extends Service {
             webServerSocket.stop();
         }
         sendLog(Constants.ACTION_MSG,"msg","Server Stopped!");
-        utils.clearCache();
         utils.clearTemp();
         utils.clearThumbs();
         super.onDestroy();
