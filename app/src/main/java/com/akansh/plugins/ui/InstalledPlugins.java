@@ -22,7 +22,6 @@ import com.akansh.sharex.common.Constants;
 import com.akansh.sharex.R;
 import com.akansh.sharex.common.Utils;
 import com.akansh.sharex.server.ServerService;
-import com.akansh.plugins.common.InstallStatus;
 import com.akansh.plugins.InstalledPluginsAdapter;
 import com.akansh.plugins.common.Plugin;
 import com.akansh.plugins.PluginsDBHelper;
@@ -101,7 +100,7 @@ public class InstalledPlugins extends Fragment {
 
             @Override
             public void onUpdatePlugin(Plugin plugin) {
-                pluginsManager.downloadPlugin(plugin.getPlugin_package_name(), InstallStatus.UPDATE);
+                pluginsManager.downloadPlugin(plugin.getPlugin_package_name());
                 if(installedPluginsActionListener != null) {
                     installedPluginsActionListener.onPluginUpdateStarted();
                 }

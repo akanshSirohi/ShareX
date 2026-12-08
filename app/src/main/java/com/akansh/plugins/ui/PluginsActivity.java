@@ -19,7 +19,6 @@ import com.akansh.sharex.common.EdgeToEdge;
 import com.akansh.sharex.common.Utils;
 import com.akansh.plugins.common.PluginInstallStatus;
 import com.akansh.plugins.PluginsManager;
-import com.akansh.plugins.common.PluginsManagerPluginStatusListener;
 import com.google.android.material.tabs.TabLayout;
 import com.google.android.material.tabs.TabLayoutMediator;
 
@@ -99,35 +98,17 @@ public class PluginsActivity extends AppCompatActivity {
             }
         });
 
-        pluginsManager.setPluginsManagerPluginStatusListener(new PluginsManagerPluginStatusListener() {
-            @Override
-            public void onPluginUpdateDownload(boolean res, String packageName) {
-                if (isFinishing() || isDestroyed()) return;
-                if(res) {
-                    PluginInstallStatus pluginInstallStatus = pluginsManager.installPlugin(packageName);
-                    Toast.makeText(PluginsActivity.this, pluginInstallStatus.message, Toast.LENGTH_LONG).show();
-                    if(!pluginInstallStatus.error) {
-                        activeInstalledPlugins().updatePluginsList();
-                        activePluginsStore().updatePluginStore();
-                    }
+        pluginsManager.setPluginsManagerPluginStatusListener(result -> {
+            if (isFinishing() || isDestroyed()) return;
+            hideLoading();
+            Toast.makeText(this, result.message, Toast.LENGTH_LONG).show();
+            if (!result.error) {
+                InstalledPlugins installed = activeInstalledPlugins();
+                if (installed.getView() != null) {
+                    installed.updatePluginsList();
+                    installed.checkPluginsEmpty();
                 }
-                hideLoading();
-            }
-
-            @Override
-            public void onNewPluginDownload(boolean res, String packageName) {
-                if (isFinishing() || isDestroyed()) return;
-                if(res) {
-                    PluginInstallStatus pluginInstallStatus = pluginsManager.installPlugin(packageName);
-                    Toast.makeText(PluginsActivity.this, pluginInstallStatus.message, Toast.LENGTH_LONG).show();
-                    if(!pluginInstallStatus.error) {
-                        activeInstalledPlugins().updatePluginsList();
-                        activePluginsStore().updatePluginStore();
-                    }
-                }else{
-                    Toast.makeText(PluginsActivity.this, "Plugin download failed!", Toast.LENGTH_LONG).show();
-                }
-                hideLoading();
+                if (activePluginsStore().getView() != null) activePluginsStore().updatePluginStore();
             }
         });
 

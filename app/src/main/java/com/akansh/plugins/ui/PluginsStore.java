@@ -16,7 +16,6 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.akansh.sharex.common.Constants;
 import com.akansh.sharex.R;
-import com.akansh.plugins.common.InstallStatus;
 import com.akansh.plugins.common.Plugin;
 import com.akansh.plugins.PluginsDBHelper;
 import com.akansh.plugins.PluginsManager;
@@ -77,7 +76,7 @@ public class PluginsStore extends Fragment {
         }
         storePluginsAdapter = new StorePluginsAdapter(ctx, storePluginsListItems);
         storePluginsAdapter.setStorePluginsActionListener(package_name -> {
-            pluginsManager.downloadPlugin(package_name, InstallStatus.INSTALL);
+            pluginsManager.downloadPlugin(package_name);
             if(pluginsStoreActionListener != null) {
                 pluginsStoreActionListener.onPluginInstallStarted();
             }

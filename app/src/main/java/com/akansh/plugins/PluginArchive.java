@@ -16,7 +16,18 @@ public final class PluginArchive {
     private PluginArchive() {}
 
     public static JSONObject inspect(File archive) throws Exception { return read(archive, null); }
-    public static void extract(File archive, File destination) throws Exception { read(archive, destination); }
+    public static JSONObject extract(File archive, File destination) throws Exception { return read(archive, destination); }
+
+    static void copyArchive(InputStream input, OutputStream output) throws IOException {
+        byte[] buffer = new byte[8192];
+        long total = 0;
+        int count;
+        while ((count = input.read(buffer)) != -1) {
+            total += count;
+            if (total > MAX_ZIP_BYTES) throw new IOException("Plugin ZIP must be at most 25 MB");
+            output.write(buffer, 0, count);
+        }
+    }
 
     private static JSONObject read(File archive, File destination) throws Exception {
         if (archive.length() > MAX_ZIP_BYTES) throw new IOException("Plugin ZIP must be at most 25 MB");

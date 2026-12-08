@@ -48,4 +48,18 @@ public class PluginArchiveTest {
         }
         assertThrows(IOException.class, () -> PluginArchive.inspect(archive));
     }
+
+    @Test public void blocksOversizedDownloadWithoutBufferingTheResponse() throws Exception {
+        InputStream stream = new InputStream() {
+            private long remaining = PluginArchive.MAX_ZIP_BYTES + 1;
+            @Override public int read() { throw new AssertionError("Expected a buffered read"); }
+            @Override public int read(byte[] buffer, int offset, int length) {
+                if (remaining == 0) return -1;
+                int count = (int) Math.min(remaining, length);
+                remaining -= count;
+                return count;
+            }
+        };
+        assertThrows(IOException.class, () -> PluginArchive.copyArchive(stream, OutputStream.nullOutputStream()));
+    }
 }
