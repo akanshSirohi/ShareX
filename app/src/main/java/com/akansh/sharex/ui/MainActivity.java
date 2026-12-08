@@ -549,6 +549,12 @@ public class MainActivity extends AppCompatActivity {
                     intent.setData(Uri.parse(Constants.PRIVACY_POLICY_URL));
                     startActivity(intent);
                 } catch (Exception ignored) { }
+            } else if (itemId == R.id.join_community) {
+                try {
+                    startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(Constants.TELEGRAM_COMMUNITY_URL)));
+                } catch (android.content.ActivityNotFoundException error) {
+                    showSnackbar(getString(R.string.community_link_unavailable));
+                }
             } else if (itemId == R.id.feedback) {
                 Intent email = new Intent(Intent.ACTION_SENDTO, Uri.fromParts("mailto", Constants.FEEDBACK_MAIL, null));
                 email.putExtra(Intent.EXTRA_SUBJECT, "ShareX Feedback");

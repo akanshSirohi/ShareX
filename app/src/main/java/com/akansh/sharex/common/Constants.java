@@ -40,6 +40,7 @@ public class Constants {
 
     public static final String FEEDBACK_MAIL = "akanshsirohi18@gmail.com";
     public static final String PRIVACY_POLICY_URL = "https://akanshsirohi.github.io/sharex_privacy_policy.html";
+    public static final String TELEGRAM_COMMUNITY_URL = "https://t.me/sharex_app";
 
     // WEB INTERFACE VERSION CONTROL
     public static final String OLD_DIR = "sharex_v2_1";

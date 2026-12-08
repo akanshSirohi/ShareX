@@ -1,14 +1,17 @@
 package com.akansh.sharex.ui;
 
 import android.content.Intent;
+import android.content.IntentFilter;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.PatternMatcher;
 import android.view.View;
 import androidx.test.core.app.ActivityScenario;
 import androidx.test.core.app.ApplicationProvider;
 import androidx.test.espresso.IdlingRegistry;
 import androidx.test.espresso.IdlingResource;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
+import androidx.test.platform.app.InstrumentationRegistry;
 import androidx.viewpager2.widget.ViewPager2;
 import com.akansh.sharex.R;
 import com.akansh.sharex.common.Constants;
@@ -31,6 +34,23 @@ import static org.junit.Assert.*;
 
 @RunWith(AndroidJUnit4.class)
 public class MainNavigationTest {
+    @Test public void joinCommunityOpensTelegramLink() {
+        IntentFilter telegram = new IntentFilter(Intent.ACTION_VIEW);
+        telegram.addDataScheme("https");
+        telegram.addDataAuthority("t.me", null);
+        telegram.addDataPath("/sharex_app", PatternMatcher.PATTERN_LITERAL);
+        android.app.Instrumentation instrumentation = InstrumentationRegistry.getInstrumentation();
+        android.app.Instrumentation.ActivityMonitor monitor = instrumentation.addMonitor(telegram, null, true);
+        try (ActivityScenario<MainActivity> scenario = ActivityScenario.launch(MainActivity.class);
+             PagerIdle idle = new PagerIdle(scenario)) {
+            onView(withId(R.id.nav_btn)).perform(click());
+            onView(withText(R.string.join_community)).perform(click());
+            assertEquals(1, monitor.getHits());
+        } finally {
+            instrumentation.removeMonitor(monitor);
+        }
+    }
+
     @Test public void navigationTapsSwitchImmediatelyWithoutPagerAnimation() {
         java.util.List<Integer> scrollStates = new java.util.ArrayList<>();
         try (ActivityScenario<MainActivity> scenario = ActivityScenario.launch(MainActivity.class);

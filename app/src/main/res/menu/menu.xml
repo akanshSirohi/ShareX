@@ -7,6 +7,7 @@
  <item ns0:title="SHAREX"><menu>
  <item ns0:id="@+id/privacy_policy" ns0:icon="@drawable/ic_privacy_policy" ns0:title="Privacy policy" />
  <item ns0:id="@+id/feedback" ns0:icon="@drawable/ic_feedback" ns0:title="Feedback" />
+ <item ns0:id="@+id/join_community" ns0:icon="@drawable/ic_telegram" ns0:title="@string/join_community" />
  <item ns0:id="@+id/about" ns0:icon="@drawable/ic_about" ns0:title="About ShareX" />
  </menu></item>
 </menu>
