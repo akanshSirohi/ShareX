@@ -1,5 +1,6 @@
 package com.akansh.sharex.server;
 
+import android.util.AtomicFile;
 import android.util.Log;
 
 import com.akansh.sharex.common.Constants;
@@ -10,17 +11,21 @@ import com.jayway.jsonpath.JsonPath;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
-import java.io.BufferedOutputStream;
-import java.io.BufferedReader;
 import java.io.File;
+import java.io.FileNotFoundException;
 import java.io.FileOutputStream;
-import java.io.FileReader;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.ByteArrayOutputStream;
+import java.nio.charset.StandardCharsets;
 
 public class JsonDBHandler {
+    private static final Object STORAGE_LOCK = new Object();
 
     JsonDBHandlerListener jsonDBHandlerListener;
     String appPackageName;
     File pluginFilesDir;
+    private boolean development;
 
     public JsonDBHandler(String appPackageName) {
         this.appPackageName = appPackageName;
@@ -34,9 +39,7 @@ public class JsonDBHandler {
 
     public void setPlugin_package(String plugin_package) {
         this.pluginFilesDir = new File(String.format("/data/data/%s/plugins/plugin_files/%s", appPackageName, plugin_package));
-
-        boolean b = this.pluginFilesDir.mkdirs();
-        Log.d(Constants.LOG_TAG, "Plugin Files Dir: " + b);
+        development = plugin_package.startsWith("dev.");
     }
 
     public void setJsonDBHandlerListener(JsonDBHandlerListener jsonDBHandlerListener) {
@@ -44,25 +47,22 @@ public class JsonDBHandler {
     }
 
     public void handleActions(String action, String data) {
+        synchronized (STORAGE_LOCK) {
+            handleStorageAction(action, data);
+        }
+    }
+
+    private void handleStorageAction(String action, String data) {
         switch (action) {
             case JsonDBActions.INIT_DB -> {
-                if (pluginFilesDir.exists()) {
-                    try {
-                        JSONObject jsonObject = new JSONObject(data);
-                        String db_name = jsonObject.getString("db_name");
-                        File dbFile = safeFile(pluginFilesDir, db_name + ".json");
-                        boolean dbFileExists = dbFile.exists();
-                        if (!dbFile.exists()) {
-                            dbFileExists = dbFile.createNewFile();
-                        }
-                        if (dbFileExists && dbFile.length() == 0) dbFileExists = writeFile(dbFile, "{}");
-                        String result_msg = dbFileExists ? "success" : "fail";
-                        this.jsonDBHandlerListener.onJsonDBHandlerResponse(prepare_action(JsonDBActions.INIT_DB_RESULT), result_msg);
-                    } catch (Exception e) {
-                        Log.d(Constants.LOG_TAG, "InitDB Error: " + e.getMessage());
-                        this.jsonDBHandlerListener.onJsonDBHandlerResponse(prepare_action(JsonDBActions.INIT_DB_RESULT), "fail");
-                    }
-                } else {
+                try {
+                    JSONObject jsonObject = new JSONObject(data);
+                    File dbFile = safeFile(pluginFilesDir, jsonObject.getString("db_name") + ".json");
+                    boolean ready = dbFile.isFile() && dbFile.length() > 0 || writeFile(dbFile, "{}");
+                    this.jsonDBHandlerListener.onJsonDBHandlerResponse(
+                            prepare_action(JsonDBActions.INIT_DB_RESULT), ready ? "success" : "fail");
+                } catch (Exception e) {
+                    Log.w(Constants.LOG_TAG, "Unable to initialize plugin storage", e);
                     this.jsonDBHandlerListener.onJsonDBHandlerResponse(prepare_action(JsonDBActions.INIT_DB_RESULT), "fail");
                 }
             }
@@ -95,9 +95,6 @@ public class JsonDBHandler {
                 }
 
                 JSONArray insertArray = isBulk ? new JSONArray(new_data) : new JSONArray().put(new JSONObject(new_data));
-                Log.d(Constants.LOG_TAG, "Insert Data: " + insertArray.toString());
-
-
                 JSONArray inserted_ids = new JSONArray();
 
                 for (int i = 0; i < insertArray.length(); i++) {
@@ -260,92 +257,70 @@ public class JsonDBHandler {
         return new JSONArray();
     }
 
-    private String readFile(File file) {
-        try {
-            BufferedReader bufferedReader = new BufferedReader(new FileReader(file));
-            StringBuilder stringBuilder = new StringBuilder();
-            String line;
-            while ((line = bufferedReader.readLine()) != null) {
-                stringBuilder.append(line);
+    private String readFile(File file) throws IOException {
+        AtomicFile data = new AtomicFile(file);
+        int maximum = development ? DevelopmentStorage.MAX_FILE_BYTES : Integer.MAX_VALUE;
+        if (file.length() > maximum) throw new IOException("Development plugin file exceeds the storage limit");
+        try (InputStream input = data.openRead(); ByteArrayOutputStream output = new ByteArrayOutputStream()) {
+            byte[] buffer = new byte[8192];
+            int count;
+            while ((count = input.read(buffer)) != -1) {
+                if (count > maximum - output.size()) throw new IOException("Plugin file exceeds the storage limit");
+                output.write(buffer, 0, count);
             }
-            bufferedReader.close();
-            if (stringBuilder.length() > 0) {
-                return stringBuilder.toString();
-            }
-        }catch (Exception e){
-            Log.d(Constants.LOG_TAG, "Read File Error: "+e.getMessage());
+            return output.size() == 0 ? "{}" : new String(output.toByteArray(), StandardCharsets.UTF_8);
+        } catch (FileNotFoundException error) {
+            if (file.exists()) throw error;
+            return "{}";
         }
-        return "{}";
     }
 
     private boolean writeFile(File file, String data) {
+        AtomicFile target = new AtomicFile(file);
+        FileOutputStream output = null;
         try {
-            FileOutputStream fileOutputStream = new FileOutputStream(file);
-            BufferedOutputStream bufferedOutputStream = new BufferedOutputStream(fileOutputStream);
-            bufferedOutputStream.write(data.getBytes());
-            bufferedOutputStream.flush();
-            bufferedOutputStream.close();
-            return true;
-        }catch (Exception e){
-            Log.d(Constants.LOG_TAG, "Write File Error: "+e.getMessage());
+            byte[] bytes = data.getBytes(StandardCharsets.UTF_8);
+            if (development && !DevelopmentStorage.canWrite(pluginFilesDir.getParentFile(), file, bytes.length)) {
+                Log.w(Constants.LOG_TAG, "Development plugin storage limit reached");
+                return false;
+            }
+            output = target.startWrite();
+            output.write(bytes);
+            output.getFD().sync();
+            target.finishWrite(output);
+            return file.isFile() && file.length() == bytes.length;
+        } catch (IOException | RuntimeException error) {
+            if (output != null) target.failWrite(output);
+            Log.w(Constants.LOG_TAG, "Unable to write plugin storage", error);
+            return false;
         }
-        return false;
     }
 
-    public boolean createJsonFile(String file_name, String file_data) {
-        try {
-            if(!file_name.endsWith(".json")) {
-                file_name = file_name + ".json"; // Add .json extension
+    public boolean createJsonFile(String fileName, String fileData) {
+        synchronized (STORAGE_LOCK) {
+            try {
+                return writeFile(jsonFile(fileName), fileData);
+            } catch (IllegalArgumentException error) {
+                Log.w(Constants.LOG_TAG, "Invalid plugin file", error);
+                return false;
             }
-            File json_files_dir = new File(pluginFilesDir, "json_files");
-            if(!json_files_dir.exists()) {
-                json_files_dir.mkdirs();
-            }
-            File file = safeFile(json_files_dir, file_name);
-            boolean fileExists = file.exists();
-            if (!file.exists()) {
-                fileExists = file.createNewFile();
-            }
-            if (fileExists) {
-                FileOutputStream fileOutputStream = new FileOutputStream(file);
-                BufferedOutputStream bufferedOutputStream = new BufferedOutputStream(fileOutputStream);
-                bufferedOutputStream.write(file_data.getBytes());
-                bufferedOutputStream.flush();
-                bufferedOutputStream.close();
-                return true;
-            }
-        } catch (Exception e) {
-            Log.d(Constants.LOG_TAG, "Create Json File Error: " + e.getMessage());
         }
-        return false;
     }
 
-    public String readJsonFile(String file_name) {
-        try {
-            if(!file_name.endsWith(".json")) {
-                file_name = file_name + ".json"; // Add .json extension
+    public String readJsonFile(String fileName) {
+        synchronized (STORAGE_LOCK) {
+            try {
+                return readFile(jsonFile(fileName));
+            } catch (IOException | IllegalArgumentException error) {
+                Log.w(Constants.LOG_TAG, "Unable to read plugin file", error);
+                return "{}";
             }
-            File json_files_dir = new File(pluginFilesDir, "json_files");
-            if(!json_files_dir.exists()) {
-                json_files_dir.mkdirs();
-            }
-            File file = safeFile(json_files_dir, file_name);
-            if (file.exists()) {
-                BufferedReader bufferedReader = new BufferedReader(new FileReader(file));
-                StringBuilder stringBuilder = new StringBuilder();
-                String line;
-                while ((line = bufferedReader.readLine()) != null) {
-                    stringBuilder.append(line);
-                }
-                bufferedReader.close();
-                if (stringBuilder.length() > 0) {
-                    return stringBuilder.toString();
-                }
-            }
-        } catch (Exception e) {
-            Log.d(Constants.LOG_TAG, "Read Json File Error: " + e.getMessage());
         }
-        return "{}";
+    }
+
+    private File jsonFile(String name) {
+        String filename = name.endsWith(".json") ? name : name + ".json";
+        return safeFile(new File(pluginFilesDir, "json_files"), filename);
     }
 
     private String prepare_action(String action) {
