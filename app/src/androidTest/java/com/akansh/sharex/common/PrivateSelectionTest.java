@@ -62,7 +62,14 @@ public class PrivateSelectionTest {
 
         assertEquals(0, selection.add(Arrays.asList(uri, Uri.fromFile(original)), session));
         assertEquals(2, selection.paths().size());
-        selection.discardStagedCopies();
+        long endedAt = 1_000L;
+        long deadline = endedAt + PrivateSelection.EXPIRY_GRACE_MILLIS;
+        assertEquals(deadline, selection.expire(endedAt, true));
+        assertEquals(deadline, selection.expire(endedAt + 1, true));
+        assertTrue(copy.isFile());
+        assertEquals(0, selection.add(Collections.singletonList(uri), session));
+        assertEquals(2, selection.paths().size());
+        assertEquals(Long.MAX_VALUE, selection.expire(deadline, false));
         assertFalse(copy.exists());
         assertTrue(original.isFile());
         assertEquals(Collections.singletonList(original.getAbsolutePath()), selection.paths());

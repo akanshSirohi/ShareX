@@ -60,6 +60,7 @@ public class ServerService extends Service {
                 webServer.setRoot(utils.loadRoot());
                 webServer.setAllowHiddenMedia(utils.loadSetting(Constants.LOAD_HIDDEN_MEDIA));
                 TransferStats.reset();
+                PrivateSelection.beginSession();
                 SharingSession.start(android.os.SystemClock.elapsedRealtime());
                 webServer.start();
                 String prefix = utils.loadSetting(Constants.SSL) ? "https://" : "http://";

@@ -351,7 +351,7 @@ public class MainActivity extends AppCompatActivity {
         }
         pendingPageActions.clear();
         if (isFinishing() && !utils.isServiceRunning(ServerService.class)) {
-            PrivateSelection.endSession(this);
+            PrivateSelection.markForExpiry(this);
         }
         homePageView = null;
         settingsPageView = null;
@@ -650,6 +650,8 @@ public class MainActivity extends AppCompatActivity {
                 changeUI(Constants.SERVER_OFF);
                 PrivateSelection.IO.execute(() -> refreshSelectedFiles(null, false));
             });
+        }else if (action.equals(Constants.ACTION_PRIVATE_SELECTION_CHANGED)) {
+            PrivateSelection.IO.execute(() -> refreshSelectedFiles(null, false));
         }
     }
 

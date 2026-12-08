@@ -1,6 +1,7 @@
 package com.akansh.sharex.common;
 
 import android.content.Context;
+import android.content.Intent;
 import android.database.Cursor;
 import android.net.Uri;
 import android.provider.OpenableColumns;
@@ -22,31 +23,40 @@ import java.nio.file.LinkOption;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 import java.util.concurrent.Executor;
 import java.util.concurrent.Executors;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.ScheduledFuture;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicLong;
 
 /** Owns the private share list and the fallback copies referenced by it. */
 public final class PrivateSelection {
     private static final Object LOCK = new Object();
-    public static final Executor IO = Executors.newSingleThreadExecutor();
+    private static final Object SHARING_LOCK = new Object();
+    private static final ScheduledExecutorService WORKER = Executors.newSingleThreadScheduledExecutor();
+    public static final Executor IO = WORKER;
     private static final AtomicLong SESSION = new AtomicLong();
+    static final long EXPIRY_GRACE_MILLIS = TimeUnit.MINUTES.toMillis(15);
     private static final long MAX_STAGED_BYTES = 10L * 1024 * 1024 * 1024;
     private static final long FREE_SPACE_RESERVE = 64L * 1024 * 1024;
+    private static boolean sharing;
+    private static ScheduledFuture<?> expiryCheck;
 
     private final Context context;
     private final File copies;
+    private final File expiryMarkers;
     private final AtomicFile selection;
 
     public PrivateSelection(Context context) {
         this.context = context.getApplicationContext();
         File files = this.context.getFilesDir();
         copies = new File(files, "shared-selection");
+        expiryMarkers = new File(files, "shared-selection-expiry");
         selection = new AtomicFile(new File(files.getParentFile(), "pFilesList.bin"));
     }
 
@@ -60,17 +70,30 @@ public final class PrivateSelection {
         return SESSION.get();
     }
 
+    public static void beginSession() {
+        synchronized (SHARING_LOCK) {
+            sharing = true;
+        }
+    }
+
     public static void endSession(Context context) {
+        synchronized (SHARING_LOCK) {
+            sharing = false;
+        }
+        markForExpiry(context);
+    }
+
+    public static void markForExpiry(Context context) {
         SESSION.incrementAndGet();
         Context application = context.getApplicationContext();
-        IO.execute(() -> new PrivateSelection(application).discardStagedCopies());
+        IO.execute(() -> new PrivateSelection(application).checkExpiry(true));
     }
 
     public int add(List<Uri> uris, long session) throws IOException {
         synchronized (LOCK) {
             if (session != currentSession()) return uris.size();
             Set<String> paths = read();
-            prune(copies, paths);
+            pruneCopies(paths);
             int failed = 0;
             try {
                 long remaining = MAX_STAGED_BYTES;
@@ -95,7 +118,7 @@ public final class PrivateSelection {
                 if (session != currentSession()) return uris.size();
                 if (changed) save(paths);
             } finally {
-                prune(copies, read());
+                pruneCopies(read());
             }
             return failed;
         }
@@ -105,28 +128,84 @@ public final class PrivateSelection {
         synchronized (LOCK) {
             Set<String> paths = read();
             if (paths.remove(path)) save(paths);
-            prune(copies, read());
+            pruneCopies(read());
         }
     }
 
-    public void discardStagedCopies() {
-        synchronized (LOCK) {
-            // These snapshots belong to the ended session. Free space even if the list cannot be rewritten.
-            Set<String> paths;
-            try {
-                paths = read();
-            } catch (IOException | RuntimeException error) {
-                Log.w(Constants.LOG_TAG, "Unable to read private share list during cleanup", error);
-                return;
-            } finally {
-                prune(copies, Collections.emptySet());
+    private void checkExpiry(boolean mark) {
+        if (expiryCheck != null) expiryCheck.cancel(false);
+        expiryCheck = null;
+        long now = System.currentTimeMillis();
+        try {
+            long next = expire(now, mark);
+            if (next != Long.MAX_VALUE) {
+                expiryCheck = WORKER.schedule(() -> checkExpiry(false),
+                        Math.max(1, next - now), TimeUnit.MILLISECONDS);
             }
+        } catch (IOException | RuntimeException error) {
+            Log.w(Constants.LOG_TAG, "Unable to expire private share copies", error);
+        }
+    }
+
+    long expire(long now, boolean mark) throws IOException {
+        synchronized (LOCK) {
+            Set<String> paths = read();
+            Set<String> expired = new LinkedHashSet<>();
+            long next = Long.MAX_VALUE;
+            for (String path : paths) {
+                File file = new File(path);
+                if (!isStaged(file)) continue;
+                long deadline;
+                try {
+                    deadline = deadline(file.getParentFile().getName(), now, mark);
+                } catch (IOException error) {
+                    Log.w(Constants.LOG_TAG, "Cannot persist private share expiry", error);
+                    // A full disk can prevent recording expiry. Reclaim the copy when sharing is idle.
+                    deadline = now;
+                }
+                if (deadline <= now) expired.add(path);
+                else next = Math.min(next, deadline);
+            }
+
+            synchronized (SHARING_LOCK) {
+                // An active server may be streaming these files. Keep the original deadlines.
+                if (sharing) {
+                    pruneCopies(paths);
+                    return Long.MAX_VALUE;
+                }
+                paths.removeAll(expired);
+                pruneCopies(paths);
+                if (!expired.isEmpty()) {
+                    try {
+                        save(paths);
+                    } catch (IOException error) {
+                        Log.w(Constants.LOG_TAG, "Unable to save expired private share list", error);
+                    }
+                    context.sendBroadcast(new Intent(Constants.BROADCAST_SERVICE_TO_ACTIVITY)
+                            .setPackage(context.getPackageName())
+                            .putExtra("action", Constants.ACTION_PRIVATE_SELECTION_CHANGED));
+                }
+            }
+            return next;
+        }
+    }
+
+    private long deadline(String directoryName, long now, boolean mark) throws IOException {
+        File marker = new File(expiryMarkers, directoryName);
+        if (marker.isFile()) {
             try {
-                if (paths.removeIf(path -> isStaged(new File(path)))) save(paths);
-            } catch (IOException | RuntimeException error) {
-                Log.w(Constants.LOG_TAG, "Unable to update private share list after cleanup", error);
+                return Long.parseLong(new String(Files.readAllBytes(marker.toPath()), StandardCharsets.UTF_8));
+            } catch (NumberFormatException error) {
+                Log.w(Constants.LOG_TAG, "Invalid private share deadline", error);
             }
         }
+        if (!mark) return Long.MAX_VALUE;
+        if (!expiryMarkers.isDirectory() && !expiryMarkers.mkdirs()) {
+            throw new IOException("Cannot create private share expiry directory");
+        }
+        long deadline = now + EXPIRY_GRACE_MILLIS;
+        Files.write(marker.toPath(), Long.toString(deadline).getBytes(StandardCharsets.UTF_8));
+        return deadline;
     }
 
     private File resolve(Uri uri, Set<String> paths, long remaining, long session) throws IOException {
@@ -238,9 +317,9 @@ public final class PrivateSelection {
         if (!read().equals(paths)) throw new IOException("Cannot save private share list");
     }
 
-    static void prune(File root, Set<String> retained) {
-        if (!Files.isDirectory(root.toPath(), LinkOption.NOFOLLOW_LINKS)) return;
-        File[] directories = root.listFiles();
+    private void pruneCopies(Set<String> retained) {
+        if (!Files.isDirectory(copies.toPath(), LinkOption.NOFOLLOW_LINKS)) return;
+        File[] directories = copies.listFiles();
         if (directories == null) return;
         for (File directory : directories) {
             if (!Files.isDirectory(directory.toPath(), LinkOption.NOFOLLOW_LINKS)) continue;
@@ -249,7 +328,7 @@ public final class PrivateSelection {
             for (File entry : entries) {
                 if (!retained.contains(entry.getAbsolutePath())) entry.delete();
             }
-            directory.delete(); // Only succeeds when no referenced copy remains.
+            if (directory.delete()) new File(expiryMarkers, directory.getName()).delete();
         }
     }
 }

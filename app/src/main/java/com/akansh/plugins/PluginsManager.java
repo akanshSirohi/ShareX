@@ -37,6 +37,7 @@ public class PluginsManager {
     private static final Object INSTALL_LOCK = new Object();
     private static final OkHttpClient STORE_CLIENT = new OkHttpClient.Builder()
             .connectTimeout(10, TimeUnit.SECONDS).build();
+    private static boolean recoveredTempFiles;
 
     Activity activity;
     Context ctx;
@@ -63,10 +64,32 @@ public class PluginsManager {
         this.pluginsManagerPluginStatusListener = pluginsManagerPluginStatusListener;
     }
 
+    public static void reclaimTempFiles(Context context) {
+        synchronized (INSTALL_LOCK) {
+            if (recoveredTempFiles) return;
+            File[] archives = context.getCacheDir().listFiles(
+                    (dir, name) -> name.matches("plugin-import-[0-9]+\\.zip"));
+            if (archives != null) {
+                for (File archive : archives) archive.delete();
+            }
+            File pluginDir = new File(context.getApplicationInfo().dataDir, "plugins");
+            File[] imports = pluginDir.listFiles((dir, name) -> name.matches("\\.import-[0-9]+"));
+            if (imports != null) {
+                for (File folder : imports) {
+                    if (!java.nio.file.Files.isSymbolicLink(folder.toPath())) {
+                        new Utils(context).deleteDirectory(folder);
+                    }
+                }
+            }
+            recoveredTempFiles = true;
+        }
+    }
+
     /** Installs a selected ZIP only after the UI has obtained the user's trust confirmation. */
     public PluginInstallStatus installPluginZip(android.net.Uri uri) {
         File archive = null;
         try {
+            reclaimTempFiles(ctx);
             archive = File.createTempFile("plugin-import-", ".zip", ctx.getCacheDir());
             try (java.io.InputStream input = ctx.getContentResolver().openInputStream(uri);
                  FileOutputStream output = new FileOutputStream(archive)) {
@@ -283,6 +306,7 @@ public class PluginsManager {
                     if (body.contentLength() > PluginArchive.MAX_ZIP_BYTES) {
                         throw new IOException("Plugin ZIP must be at most 25 MB");
                     }
+                    reclaimTempFiles(ctx);
                     archive = File.createTempFile("plugin-import-", ".zip", ctx.getCacheDir());
                     try (java.io.InputStream input = body.byteStream(); FileOutputStream output = new FileOutputStream(archive)) {
                         PluginArchive.copyArchive(input, output);

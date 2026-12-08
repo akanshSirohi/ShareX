@@ -35,6 +35,7 @@ public class Constants {
     public static final String ACTION_AUTH = "auth";
     public static final String ACTION_PLUGIN_AUTH = "plugin_auth";
     public static final String ACTION_UPDATE_UI_STOP = "update_ui_stop";
+    public static final String ACTION_PRIVATE_SELECTION_CHANGED = "private_selection_changed";
 
     public static final String BROADCAST_SERVICE_TO_ACTIVITY = "service.to.activity.transfer";
 
