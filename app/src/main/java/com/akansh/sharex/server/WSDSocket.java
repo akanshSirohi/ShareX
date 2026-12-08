@@ -1,5 +1,7 @@
 package com.akansh.sharex.server;
 
+import android.content.Context;
+
 import com.akansh.sharex.common.SocketActions;
 
 import org.json.JSONObject;
@@ -15,10 +17,10 @@ final class WSDSocket {
     private final String developmentPackage;
     private WsdSocketListener wsdSocketListener;
 
-    WSDSocket(ChannelHandlerContext context, String appPackageName, String developmentPackage) {
+    WSDSocket(ChannelHandlerContext context, Context appContext, String developmentPackage) {
         this.context = context;
         this.developmentPackage = developmentPackage;
-        jsonDBHandler = new JsonDBHandler(appPackageName);
+        jsonDBHandler = new JsonDBHandler(appContext);
         jsonDBHandler.setJsonDBHandlerListener((action, data) -> {
             JSONObject result = new JSONObject();
             try {

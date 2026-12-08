@@ -1,5 +1,6 @@
 package com.akansh.sharex.server;
 
+import android.content.Context;
 import android.util.Log;
 
 import com.akansh.sharex.common.Constants;
@@ -28,7 +29,7 @@ import io.netty.handler.codec.http.websocketx.WebSocketServerProtocolHandler;
 
 public final class WebServerSocket {
     private final int port;
-    private final String appPackageName;
+    private final Context appContext;
     private final java.util.function.Predicate<io.netty.handler.codec.http.HttpRequest> authorization;
     private final io.netty.handler.ssl.SslContext ssl;
     private final java.util.function.Function<io.netty.handler.codec.http.HttpRequest, String> developmentPackage;
@@ -38,16 +39,16 @@ public final class WebServerSocket {
     private EventLoopGroup workerGroup;
     private Channel channel;
 
-    public WebServerSocket(int port, String appPackageName, java.util.function.Predicate<io.netty.handler.codec.http.HttpRequest> authorization, io.netty.handler.ssl.SslContext ssl,
+    public WebServerSocket(int port, Context context, java.util.function.Predicate<io.netty.handler.codec.http.HttpRequest> authorization, io.netty.handler.ssl.SslContext ssl,
             java.util.function.Function<io.netty.handler.codec.http.HttpRequest, String> developmentPackage) {
-        this(port, appPackageName, authorization, null, ssl, developmentPackage);
+        this(port, context, authorization, null, ssl, developmentPackage);
     }
 
-    public WebServerSocket(int port, String appPackageName, java.util.function.Predicate<io.netty.handler.codec.http.HttpRequest> authorization,
+    public WebServerSocket(int port, Context context, java.util.function.Predicate<io.netty.handler.codec.http.HttpRequest> authorization,
             java.util.function.BiPredicate<io.netty.handler.codec.http.HttpRequest, String> pluginAuthorization,
             io.netty.handler.ssl.SslContext ssl, java.util.function.Function<io.netty.handler.codec.http.HttpRequest, String> developmentPackage) {
         this.port = port;
-        this.appPackageName = appPackageName;
+        this.appContext = context.getApplicationContext();
         this.authorization = authorization;
         this.pluginAuthorization = pluginAuthorization;
         this.ssl = ssl;
@@ -98,7 +99,7 @@ public final class WebServerSocket {
         @Override public void userEventTriggered(io.netty.channel.ChannelHandlerContext context, Object event) throws Exception {
             if (event == WebSocketServerProtocolHandler.ServerHandshakeStateEvent.HANDSHAKE_COMPLETE) {
                 io.netty.handler.codec.http.HttpRequest identity = context.channel().attr(io.netty.util.AttributeKey.<io.netty.handler.codec.http.HttpRequest>valueOf("sharexIdentity")).get();
-                socket = new WSDSocket(context, appPackageName, developmentPackage.apply(identity));
+                socket = new WSDSocket(context, appContext, developmentPackage.apply(identity));
                 socket.setWsdSocketListener(createListener());
             }
             super.userEventTriggered(context, event);

@@ -1,50 +1,72 @@
 package com.akansh.sharex.server;
 
+import android.content.Context;
+
 import java.io.File;
 import java.io.IOException;
+import java.nio.file.DirectoryStream;
+import java.nio.file.FileVisitResult;
 import java.nio.file.Files;
 import java.nio.file.LinkOption;
+import java.nio.file.Path;
+import java.nio.file.SimpleFileVisitor;
+import java.nio.file.attribute.BasicFileAttributes;
 
-/** Shared quota for the separate dev.* namespaces on a phone. */
-final class DevelopmentStorage {
-    static final int MAX_FILE_BYTES = 4 * 1024 * 1024;
-    static final long MAX_TOTAL_BYTES = 32L * 1024 * 1024;
-    static final int MAX_FILES = 256;
-
+/** Measures and clears the phone's development plugin data. */
+public final class DevelopmentStorage {
     private DevelopmentStorage() { }
 
-    static boolean canWrite(File root, File target, int bytes) throws IOException {
-        if (bytes > MAX_FILE_BYTES) return false;
-        long previous = target.length();
-        if (target.isFile() && bytes <= previous) return true;
-        Usage usage = new Usage();
-        File[] packages = root.listFiles((parent, name) -> name.startsWith("dev."));
-        if (packages == null && root.exists()) throw new IOException("Cannot read development storage");
-        if (packages != null) {
-            for (File directory : packages) {
-                if (!Files.isDirectory(directory.toPath(), LinkOption.NOFOLLOW_LINKS)) continue;
-                usage.count(directory);
-                File jsonFiles = new File(directory, "json_files");
-                if (Files.isDirectory(jsonFiles.toPath(), LinkOption.NOFOLLOW_LINKS)) usage.count(jsonFiles);
-            }
+    public static long sizeBytes(Context context) throws IOException {
+        synchronized (JsonDBHandler.STORAGE_LOCK) {
+            return sizeBytes(JsonDBHandler.storageRoot(context));
         }
-        return usage.bytes - previous + bytes <= MAX_TOTAL_BYTES
-                && usage.files + (target.isFile() ? 0 : 1) <= MAX_FILES;
     }
 
-    private static final class Usage {
-        long bytes;
-        int files;
+    public static void clear(Context context) throws IOException {
+        synchronized (JsonDBHandler.STORAGE_LOCK) {
+            clear(JsonDBHandler.storageRoot(context));
+        }
+    }
 
-        void count(File directory) throws IOException {
-            File[] entries = directory.listFiles();
-            if (entries == null) throw new IOException("Cannot read development storage");
-            for (File file : entries) {
-                if (!Files.isRegularFile(file.toPath(), LinkOption.NOFOLLOW_LINKS)) continue;
-                if (file.getName().endsWith(".json.new") && file.delete()) continue;
-                bytes += file.length();
-                files++;
+    static long sizeBytes(File root) throws IOException {
+        SizeVisitor visitor = new SizeVisitor();
+        visitDevelopmentPackages(root.toPath(), visitor);
+        return visitor.bytes;
+    }
+
+    static void clear(File root) throws IOException {
+        visitDevelopmentPackages(root.toPath(), new SimpleFileVisitor<Path>() {
+            @Override public FileVisitResult visitFile(Path file, BasicFileAttributes attributes) throws IOException {
+                Files.delete(file);
+                return FileVisitResult.CONTINUE;
             }
+
+            @Override public FileVisitResult postVisitDirectory(Path directory, IOException error) throws IOException {
+                if (error != null) throw error;
+                Files.delete(directory);
+                return FileVisitResult.CONTINUE;
+            }
+        });
+    }
+
+    private static void visitDevelopmentPackages(Path root, SimpleFileVisitor<Path> visitor) throws IOException {
+        if (Files.notExists(root, LinkOption.NOFOLLOW_LINKS)) return;
+        if (!Files.isDirectory(root, LinkOption.NOFOLLOW_LINKS)) throw new IOException("Invalid plugin storage directory");
+        try (DirectoryStream<Path> packages = Files.newDirectoryStream(root, "dev.*")) {
+            for (Path directory : packages) {
+                if (Files.isDirectory(directory, LinkOption.NOFOLLOW_LINKS)) {
+                    Files.walkFileTree(directory, visitor);
+                }
+            }
+        }
+    }
+
+    private static final class SizeVisitor extends SimpleFileVisitor<Path> {
+        private long bytes;
+
+        @Override public FileVisitResult visitFile(Path file, BasicFileAttributes attributes) {
+            if (attributes.isRegularFile()) bytes += attributes.size();
+            return FileVisitResult.CONTINUE;
         }
     }
 }

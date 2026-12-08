@@ -91,7 +91,7 @@ You can develop plugins on your computer without copying source files onto the p
 
 The app provides WebSocket messaging, connected browser information, and persistent plugin storage. The socket uses the sharing port plus one, supports HTTPS through `wss://`, and keeps development data separate from installed plugins. Development keys authorize plugin sockets only. Disable development or reset the key to revoke connected clients. The optional folder button remains available for legacy on-phone debugging.
 
-Local builds stay on the development computer. The Next.js starter uses `.next/` for its build cache, `out/` for the static export, and `sharex_dist/<package>.zip` for the package you choose to install. On the phone, development JSON storage allows 4 MiB per file, with 32 MiB and 256 files shared across development packages. Test data persists across connections. A legacy file over 4 MiB stays on disk, but the plugin API refuses to load it.
+Local builds stay on the development computer. The Next.js starter uses `.next/` for its build cache, `out/` for the static export, and `sharex_dist/<package>.zip` for the package you choose to install. Development data on the phone persists across connections. The **Plugin development** card shows how much space it uses. Choose **Clear development data** to delete the phone's development data for every plugin.
 
 To install a packaged plugin, open **Plugins > Install from ZIP**, choose the ZIP, and confirm the trust warning only if you trust the plugin. The ZIP must contain `config.json` and `index.html` at its root. Local imports validate archive paths and sizes before staging the installation, and may replace an existing plugin with the same package and version. Plugin database files are preserved.
 

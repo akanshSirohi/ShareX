@@ -26,6 +26,7 @@ import android.os.Bundle;
 import android.os.Environment;
 import android.os.Handler;
 import android.provider.MediaStore;
+import android.text.format.Formatter;
 import android.provider.Settings;
 import android.text.InputType;
 import android.text.method.ScrollingMovementMethod;
@@ -62,6 +63,7 @@ import com.akansh.sharex.common.EdgeToEdge;
 import com.akansh.sharex.common.WifiApManager;
 import com.akansh.sharex.common.Constants;
 import com.akansh.sharex.common.PrivateSelection;
+import com.akansh.sharex.server.DevelopmentStorage;
 import com.akansh.sharex.common.Utils;
 import com.akansh.sharex.server.DeviceManager;
 import com.akansh.sharex.server.ServerService;
@@ -121,6 +123,8 @@ public class MainActivity extends AppCompatActivity {
     private List<String> selectedFiles = new ArrayList<>();
     private PrivateSelection privateSelection;
     private boolean preparingSelection;
+    private static final java.util.concurrent.Executor DEVELOPMENT_STORAGE_IO =
+            java.util.concurrent.Executors.newSingleThreadExecutor();
     ThemesData themesData = new ThemesData();
     private DrawerLayout drawerLayout;
     private NavigationBarView bottomNavigation;
@@ -160,6 +164,7 @@ public class MainActivity extends AppCompatActivity {
             @Override public void onPageSelected(int position) {
                 exit = 0;
                 syncNavigation(position);
+                if (sharingPagesReady && position == MainPagerAdapter.SETTINGS) refreshDevelopmentStorage(false);
             }
         });
         bottomNavigation.setOnItemSelectedListener(item -> {
@@ -414,6 +419,7 @@ public class MainActivity extends AppCompatActivity {
 
     private void resumeSharingUI() {
         PrivateSelection.IO.execute(() -> refreshSelectedFiles(null, false));
+        if (mainPager.getCurrentItem() == MainPagerAdapter.SETTINGS) refreshDevelopmentStorage(false);
         synchronizeSharingUI();
         com.akansh.sharex.server.TransferStats.Snapshot activity = com.akansh.sharex.server.TransferStats.snapshot();
         lastSent = activity.sent; lastReceived = activity.received;
@@ -815,8 +821,53 @@ public class MainActivity extends AppCompatActivity {
         });
 
         sett_plugin_debug_link.setOnClickListener(v -> showPluginDevelopmentConnection());
+        findScreenView(R.id.plugin_development_storage_clear).setOnClickListener(v ->
+                new MaterialAlertDialogBuilder(this)
+                        .setTitle(R.string.plugin_development_storage_clear)
+                        .setMessage(R.string.plugin_development_storage_confirm)
+                        .setNegativeButton(android.R.string.cancel, null)
+                        .setPositiveButton(R.string.plugin_development_storage_clear,
+                                (dialog, which) -> refreshDevelopmentStorage(true))
+                        .show());
 
 
+    }
+
+    private void refreshDevelopmentStorage(boolean clear) {
+        TextView sizeLabel = findScreenView(R.id.plugin_development_storage_size);
+        View clearButton = findScreenView(R.id.plugin_development_storage_clear);
+        if (clear) clearButton.setEnabled(false);
+        Context application = getApplicationContext();
+        DEVELOPMENT_STORAGE_IO.execute(() -> {
+            int feedback = 0;
+            if (clear) {
+                try {
+                    DevelopmentStorage.clear(application);
+                    feedback = R.string.plugin_development_storage_cleared;
+                } catch (java.io.IOException | RuntimeException error) {
+                    Log.w(Constants.LOG_TAG, "Unable to clear plugin development data", error);
+                    feedback = R.string.plugin_development_storage_failed;
+                }
+            }
+            String label;
+            try {
+                label = getString(R.string.plugin_development_storage_size,
+                        Formatter.formatFileSize(application, DevelopmentStorage.sizeBytes(application)));
+            } catch (java.io.IOException | RuntimeException error) {
+                Log.w(Constants.LOG_TAG, "Unable to measure plugin development data", error);
+                label = getString(R.string.plugin_development_storage_unavailable);
+            }
+            String sizeText = label;
+            int message = feedback;
+            runOnUiThread(() -> {
+                if (isDestroyed() || settingsPageView == null) return;
+                sizeLabel.setText(sizeText);
+                if (clear) {
+                    clearButton.setEnabled(true);
+                    showSnackbar(getString(message));
+                }
+            });
+        });
     }
 
     private void showPluginDevelopmentConnection() {

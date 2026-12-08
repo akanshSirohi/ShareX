@@ -1,5 +1,6 @@
 package com.akansh.sharex.server;
 
+import android.content.Context;
 import android.util.AtomicFile;
 import android.util.Log;
 
@@ -11,24 +12,29 @@ import com.jayway.jsonpath.JsonPath;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
+import java.io.BufferedReader;
+import java.io.BufferedWriter;
 import java.io.File;
 import java.io.FileNotFoundException;
 import java.io.FileOutputStream;
 import java.io.IOException;
-import java.io.InputStream;
-import java.io.ByteArrayOutputStream;
+import java.io.InputStreamReader;
+import java.io.OutputStreamWriter;
 import java.nio.charset.StandardCharsets;
 
 public class JsonDBHandler {
-    private static final Object STORAGE_LOCK = new Object();
+    static final Object STORAGE_LOCK = new Object();
 
     JsonDBHandlerListener jsonDBHandlerListener;
-    String appPackageName;
+    private final File root;
     File pluginFilesDir;
-    private boolean development;
 
-    public JsonDBHandler(String appPackageName) {
-        this.appPackageName = appPackageName;
+    public JsonDBHandler(Context context) {
+        root = storageRoot(context);
+    }
+
+    static File storageRoot(Context context) {
+        return new File(context.getDataDir(), "plugins/plugin_files");
     }
 
     static File safeFile(File directory, String name) {
@@ -38,8 +44,7 @@ public class JsonDBHandler {
     }
 
     public void setPlugin_package(String plugin_package) {
-        this.pluginFilesDir = new File(String.format("/data/data/%s/plugins/plugin_files/%s", appPackageName, plugin_package));
-        development = plugin_package.startsWith("dev.");
+        pluginFilesDir = new File(root, plugin_package);
     }
 
     public void setJsonDBHandlerListener(JsonDBHandlerListener jsonDBHandlerListener) {
@@ -259,16 +264,15 @@ public class JsonDBHandler {
 
     private String readFile(File file) throws IOException {
         AtomicFile data = new AtomicFile(file);
-        int maximum = development ? DevelopmentStorage.MAX_FILE_BYTES : Integer.MAX_VALUE;
-        if (file.length() > maximum) throw new IOException("Development plugin file exceeds the storage limit");
-        try (InputStream input = data.openRead(); ByteArrayOutputStream output = new ByteArrayOutputStream()) {
-            byte[] buffer = new byte[8192];
+        try (BufferedReader reader = new BufferedReader(
+                new InputStreamReader(data.openRead(), StandardCharsets.UTF_8))) {
+            StringBuilder output = new StringBuilder();
+            char[] buffer = new char[8192];
             int count;
-            while ((count = input.read(buffer)) != -1) {
-                if (count > maximum - output.size()) throw new IOException("Plugin file exceeds the storage limit");
-                output.write(buffer, 0, count);
+            while ((count = reader.read(buffer)) != -1) {
+                output.append(buffer, 0, count);
             }
-            return output.size() == 0 ? "{}" : new String(output.toByteArray(), StandardCharsets.UTF_8);
+            return output.length() == 0 ? "{}" : output.toString();
         } catch (FileNotFoundException error) {
             if (file.exists()) throw error;
             return "{}";
@@ -279,16 +283,14 @@ public class JsonDBHandler {
         AtomicFile target = new AtomicFile(file);
         FileOutputStream output = null;
         try {
-            byte[] bytes = data.getBytes(StandardCharsets.UTF_8);
-            if (development && !DevelopmentStorage.canWrite(pluginFilesDir.getParentFile(), file, bytes.length)) {
-                Log.w(Constants.LOG_TAG, "Development plugin storage limit reached");
-                return false;
-            }
             output = target.startWrite();
-            output.write(bytes);
+            BufferedWriter writer = new BufferedWriter(new OutputStreamWriter(output, StandardCharsets.UTF_8));
+            writer.write(data);
+            writer.flush();
             output.getFD().sync();
+            long bytes = output.getChannel().position();
             target.finishWrite(output);
-            return file.isFile() && file.length() == bytes.length;
+            return file.isFile() && file.length() == bytes;
         } catch (IOException | RuntimeException error) {
             if (output != null) target.failWrite(output);
             Log.w(Constants.LOG_TAG, "Unable to write plugin storage", error);

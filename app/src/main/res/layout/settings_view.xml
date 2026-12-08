@@ -108,6 +108,8 @@
                         <com.google.android.material.materialswitch.MaterialSwitch ns0:id="@+id/sett_plugin_debug_checkBox" ns0:layout_width="wrap_content" ns0:layout_height="48dp" ns0:contentDescription="@string/sett_title_11" />
                         <ImageButton ns0:id="@+id/sett_plugin_debug_link" ns0:layout_width="48dp" ns0:layout_height="48dp" ns0:background="?attr/selectableItemBackgroundBorderless" ns0:padding="12dp" ns0:contentDescription="@string/plugin_development_connection" ns1:srcCompat="@drawable/ic_share" ns1:tint="@color/txt_color_secondary" />
                     </LinearLayout>
+                    <TextView ns0:id="@+id/plugin_development_storage_size" ns0:layout_width="match_parent" ns0:layout_height="wrap_content" ns0:layout_marginTop="8dp" ns0:text="@string/plugin_development_storage_loading" ns0:textSize="14sp" ns0:textColor="@color/txt_color_secondary" />
+                    <com.google.android.material.button.MaterialButton ns0:id="@+id/plugin_development_storage_clear" style="@style/Widget.ShareX.Button.Secondary" ns0:layout_width="wrap_content" ns0:layout_height="wrap_content" ns0:layout_marginTop="4dp" ns0:minHeight="48dp" ns0:text="@string/plugin_development_storage_clear" />
                 </LinearLayout>
             </androidx.cardview.widget.CardView>
         </LinearLayout>

@@ -76,7 +76,7 @@ public class PluginWebSocketTest {
             String token = development.token();
             http.setContext(context);
             http.start();
-            server = new WebServerSocket(0, context.getPackageName(), http::isAuthorized, null, development::socketPackage);
+            server = new WebServerSocket(0, context, http::isAuthorized, null, development::socketPackage);
             server.start();
             int port = server.getListeningPort();
             first = connect(client, port, token, "sharex.instrumentation.plugin");

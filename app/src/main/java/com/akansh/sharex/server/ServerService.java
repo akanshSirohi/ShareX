@@ -70,7 +70,7 @@ public class ServerService extends Service {
                 showForegroundNotification("Running At: " + url);
                 PluginDevelopment development = new PluginDevelopment(this);
                 development.token();
-                webServerSocket = new WebServerSocket(port + 1, this.getApplication().getPackageName(), webServer::isAuthorized,
+                webServerSocket = new WebServerSocket(port + 1, this, webServer::isAuthorized,
                         webServer::isPluginSocketAuthorized, webServer.getSslContext(), development::socketPackage);
                 webServerSocket.start();
             } catch (Exception e) {

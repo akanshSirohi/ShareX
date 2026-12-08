@@ -121,6 +121,13 @@
     <string name="plugin_development_copied">Development connection copied</string>
     <string name="plugin_development_rotate">Reset key</string>
     <string name="plugin_development_rotated">Key reset. Copy the new connection after sharing restarts.</string>
+    <string name="plugin_development_storage_loading">Checking development data size…</string>
+    <string name="plugin_development_storage_size">On-device development data · %1$s</string>
+    <string name="plugin_development_storage_unavailable">Development data size unavailable</string>
+    <string name="plugin_development_storage_clear">Clear development data</string>
+    <string name="plugin_development_storage_confirm">Permanently delete all plugin development data saved on this device?</string>
+    <string name="plugin_development_storage_cleared">Development data cleared</string>
+    <string name="plugin_development_storage_failed">Could not clear all development data</string>
     <string name="plugin_permission_title">Plugin permission request</string>
     <string name="plugin_permission_request">%1$s (%2$s) asks permission to use ShareX plugin messaging and its own storage. This permission does not grant access to shared files or the file manager. Opening the ShareX home page requires separate browser approval.</string>
     <string name="plugin_permission_allow_once">Allow once</string>
