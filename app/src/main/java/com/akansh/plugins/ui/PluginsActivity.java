@@ -34,6 +34,16 @@ public class PluginsActivity extends AppCompatActivity {
     private PluginsManager pluginsManager;
     ProgressDialog progress;
     boolean catalogFetchInProgress;
+    private String search = "";
+    private androidx.appcompat.widget.SearchView searchView;
+    private final androidx.activity.result.ActivityResultLauncher<android.content.Intent> details =
+            registerForActivityResult(new androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult(),
+                    result -> {
+                        if (result.getResultCode() == RESULT_OK) {
+                            activeInstalledPlugins().updatePluginsList();
+                            activePluginsStore().updatePluginStore();
+                        }
+                    });
     private final androidx.activity.result.ActivityResultLauncher<String[]> zipPicker = registerForActivityResult(
             new androidx.activity.result.contract.ActivityResultContracts.OpenDocument(), uri -> {
                 if (uri == null) return;
@@ -68,10 +78,14 @@ public class PluginsActivity extends AppCompatActivity {
         findViewById(R.id.plugins_back).setOnClickListener(view -> finish());
         findViewById(R.id.plugins_install_zip).setOnClickListener(view ->
                 zipPicker.launch(new String[]{"application/zip", "application/x-zip-compressed", "application/octet-stream"}));
-        findViewById(R.id.plugins_development).setOnClickListener(view -> startActivity(
+        findViewById(R.id.plugins_info).setOnClickListener(view -> new androidx.appcompat.app.AlertDialog.Builder(this)
+                .setTitle(R.string.plugin_development_settings)
+                .setMessage(R.string.plugin_development_help)
+                .setNegativeButton(android.R.string.cancel, null)
+                .setPositiveButton(R.string.plugin_development_open_settings, (dialog, which) -> startActivity(
                 new android.content.Intent(this, com.akansh.sharex.ui.MainActivity.class)
                         .addFlags(android.content.Intent.FLAG_ACTIVITY_CLEAR_TOP | android.content.Intent.FLAG_ACTIVITY_SINGLE_TOP)
-                        .putExtra("open_settings", true)));
+                        .putExtra("open_settings", true))).show());
         tabLayout = findViewById(R.id.tabLayout);
         viewPager = findViewById(R.id.viewPager);
         findViewById(R.id.plugins_refresh).setOnClickListener(view -> {
@@ -117,6 +131,55 @@ public class PluginsActivity extends AppCompatActivity {
         viewPager.setAdapter(new ViewPagerFragmentStateAdapter(this));
         new TabLayoutMediator(tabLayout, viewPager, true, false,
                 (tab, position) -> tab.setText(titles[position])).attach();
+        searchView = findViewById(R.id.plugins_search);
+        searchView.setOnQueryTextListener(new androidx.appcompat.widget.SearchView.OnQueryTextListener() {
+            @Override public boolean onQueryTextSubmit(String query) {
+                searchView.clearFocus();
+                return true;
+            }
+            @Override public boolean onQueryTextChange(String value) {
+                search = value.trim().toLowerCase(java.util.Locale.ROOT);
+                activePluginsStore().applySearch();
+                activeInstalledPlugins().applySearch();
+                return true;
+            }
+        });
+        View header = findViewById(R.id.plugins_header);
+        View searchRow = findViewById(R.id.plugins_search_row);
+        android.widget.TextView query = searchView.findViewById(androidx.appcompat.R.id.search_src_text);
+        query.setTextColor(getColor(R.color.txt_color));
+        query.setHintTextColor(getColor(R.color.txt_color_secondary));
+        query.setTextSize(16);
+        androidx.activity.OnBackPressedCallback closeSearch = new androidx.activity.OnBackPressedCallback(false) {
+            @Override public void handleOnBackPressed() {
+                searchView.clearFocus();
+                searchView.setQuery("", false);
+                searchRow.setVisibility(View.GONE);
+                header.setVisibility(View.VISIBLE);
+                setEnabled(false);
+            }
+        };
+        getOnBackPressedDispatcher().addCallback(this, closeSearch);
+        findViewById(R.id.plugins_search_back).setOnClickListener(view -> closeSearch.handleOnBackPressed());
+        findViewById(R.id.plugins_search_button).setOnClickListener(view -> {
+            header.setVisibility(View.GONE);
+            searchRow.setVisibility(View.VISIBLE);
+            closeSearch.setEnabled(true);
+            searchView.setIconified(false);
+        });
+        if (savedInstanceState != null && savedInstanceState.containsKey("plugin_search_query")) {
+            header.setVisibility(View.GONE);
+            searchRow.setVisibility(View.VISIBLE);
+            searchView.setQuery(savedInstanceState.getString("plugin_search_query"), false);
+            closeSearch.setEnabled(true);
+        }
+    }
+
+    @Override protected void onSaveInstanceState(@NonNull Bundle outState) {
+        super.onSaveInstanceState(outState);
+        if (findViewById(R.id.plugins_search_row).getVisibility() == View.VISIBLE) {
+            outState.putString("plugin_search_query", searchView.getQuery().toString());
+        }
     }
 
     void openStore() {
@@ -168,8 +231,18 @@ public class PluginsActivity extends AppCompatActivity {
 
     void configurePluginsStore(PluginsStore fragment) {
         fragment.configure(getApplicationContext(), this, getPluginsManager());
-        fragment.setPluginsStoreActionListener(() ->
-                showLoading("Installing plugin, please wait...", new Utils(PluginsActivity.this)));
+    }
+
+    void openPlugin(com.akansh.plugins.common.Plugin plugin, boolean fromStore) {
+        details.launch(PluginDetailsActivity.intent(this, plugin, fromStore));
+    }
+
+    boolean isSearching() { return !search.isEmpty(); }
+
+    boolean matchesSearch(com.akansh.plugins.common.Plugin plugin) {
+        return java.util.stream.Stream.of(plugin.getPlugin_name(), plugin.getPlugin_package_name(),
+                        plugin.getPlugin_author(), plugin.getPlugin_description())
+                .anyMatch(value -> value != null && value.toLowerCase(java.util.Locale.ROOT).contains(search));
     }
 
     private PluginsStore activePluginsStore() {

@@ -37,6 +37,8 @@
         android:supportsRtl="true"
         android:theme="@style/AppTheme"
         tools:targetApi="r">
+        <activity android:name="com.akansh.plugins.ui.PluginDetailsActivity" android:exported="false" />
+        <activity android:name="com.akansh.plugins.ui.ScreenshotActivity" android:exported="false" />
         <activity
             android:name="com.akansh.plugins.ui.PluginsActivity"
             android:exported="false" />

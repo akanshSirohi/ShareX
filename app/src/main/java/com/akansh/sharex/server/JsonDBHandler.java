@@ -321,8 +321,11 @@ public class JsonDBHandler {
     }
 
     private File jsonFile(String name) {
-        String filename = name.endsWith(".json") ? name : name + ".json";
-        return safeFile(new File(pluginFilesDir, "json_files"), filename);
+        return safeFile(new File(pluginFilesDir, "json_files"), jsonFilename(name));
+    }
+
+    static String jsonFilename(String name) {
+        return name.endsWith(".json") ? name : name + ".json";
     }
 
     private String prepare_action(String action) {

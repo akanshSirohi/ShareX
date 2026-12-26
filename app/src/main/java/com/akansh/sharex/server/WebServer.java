@@ -32,6 +32,7 @@ import io.netty.handler.timeout.ReadTimeoutHandler;
 import io.netty.handler.timeout.WriteTimeoutHandler;
 import io.netty.handler.ssl.SslContext;
 import io.netty.handler.ssl.SslContextBuilder;
+import io.netty.handler.ssl.SslProvider;
 
 public final class WebServer {
     private final String hostname;
@@ -118,7 +119,7 @@ public final class WebServer {
             keyStore.load(stream, "sharex_akansh".toCharArray());
             KeyManagerFactory managerFactory = KeyManagerFactory.getInstance(KeyManagerFactory.getDefaultAlgorithm());
             managerFactory.init(keyStore, "sharex_akansh".toCharArray());
-            return SslContextBuilder.forServer(managerFactory).build();
+            return SslContextBuilder.forServer(managerFactory).sslProvider(SslProvider.JDK).build();
         } catch (Exception e) {
             Log.e(Constants.LOG_TAG, "SSL Error: " + e.getMessage());
             throw new IllegalStateException("Unable to initialize HTTPS", e);

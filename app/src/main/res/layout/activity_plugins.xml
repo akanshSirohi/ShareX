@@ -8,6 +8,7 @@
     android:orientation="vertical">
 
     <LinearLayout
+        android:id="@+id/plugins_header"
         android:layout_width="match_parent"
         android:layout_height="64dp"
         android:gravity="center_vertical"
@@ -29,6 +30,15 @@
             android:text="@string/plugins_title"
             android:textAppearance="@style/TextAppearance.ShareX.Expressive" />
         <androidx.appcompat.widget.AppCompatImageButton
+            android:id="@+id/plugins_search_button"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/plugin_search"
+            android:padding="12dp"
+            app:srcCompat="@drawable/ic_plugins_search"
+            app:tint="@color/txt_color_secondary" />
+        <androidx.appcompat.widget.AppCompatImageButton
             android:id="@+id/plugins_refresh"
             android:layout_width="48dp"
             android:layout_height="48dp"
@@ -37,52 +47,57 @@
             android:padding="12dp"
             app:srcCompat="@drawable/ic_plugins_refresh"
             app:tint="@color/txt_color_secondary" />
+        <androidx.appcompat.widget.AppCompatImageButton
+            android:id="@+id/plugins_install_zip"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/plugin_zip_install"
+            android:padding="12dp"
+            app:srcCompat="@drawable/ic_install"
+            app:tint="@color/txt_color_secondary" />
+        <androidx.appcompat.widget.AppCompatImageButton
+            android:id="@+id/plugins_info"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/plugin_development_settings"
+            android:padding="12dp"
+            app:srcCompat="@drawable/ic_plugins_info"
+            app:tint="@color/txt_color_secondary" />
     </LinearLayout>
-
-    <TextView
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginHorizontal="24dp"
-        android:layout_marginBottom="12dp"
-        android:text="@string/plugins_summary"
-        android:textAppearance="@style/TextAppearance.ShareX.Body"
-        android:textColor="@color/txt_color_secondary" />
 
     <LinearLayout
+        android:id="@+id/plugins_search_row"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginHorizontal="20dp"
-        android:layout_marginBottom="12dp"
-        android:orientation="horizontal">
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/plugins_install_zip"
-            style="@style/Widget.ShareX.Button.Secondary"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_marginEnd="6dp"
-            android:layout_weight="1"
-            android:minHeight="48dp"
-            android:minWidth="0dp"
-            android:paddingHorizontal="8dp"
-            android:text="@string/plugin_zip_install"
-            android:textSize="13sp"
-            app:icon="@drawable/ic_install"
-            app:iconSize="18dp"
-            app:iconTint="@color/colorPrimary" />
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/plugins_development"
-            style="@style/Widget.ShareX.Button.Secondary"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="6dp"
-            android:layout_weight="1"
-            android:minHeight="48dp"
-            android:minWidth="0dp"
-            android:paddingHorizontal="8dp"
-            android:text="@string/plugin_development_settings"
-            android:textSize="13sp" />
-    </LinearLayout>
+        android:layout_height="48dp"
+        android:layout_marginHorizontal="14dp"
+        android:layout_marginVertical="8dp"
+        android:background="@drawable/plugin_search_surface"
+        android:gravity="center_vertical"
+        android:visibility="gone">
 
+        <androidx.appcompat.widget.AppCompatImageButton
+            android:id="@+id/plugins_search_back"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/plugin_search_close"
+            android:padding="12dp"
+            app:srcCompat="@drawable/ic_plugins_back"
+            app:tint="@color/txt_color" />
+
+        <androidx.appcompat.widget.SearchView
+            android:id="@+id/plugins_search"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:saveEnabled="false"
+            app:iconifiedByDefault="false"
+            app:queryBackground="@null"
+            app:searchIcon="@null"
+            app:queryHint="@string/plugin_search" />
+    </LinearLayout>
     <com.google.android.material.tabs.TabLayout
         android:id="@+id/tabLayout"
         android:layout_width="match_parent"

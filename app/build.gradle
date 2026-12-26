@@ -54,11 +54,12 @@ android {
         buildConfigField 'String', 'WEB_INTERFACE_DIR', '"' + webUiFolder + '"'
         applicationId "com.akansh.sharex"
         minSdkVersion 26
-        targetSdkVersion 36
-        versionCode 34
+        targetSdk 37
+        versionCode 35
         versionName "3.0.1"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables.useSupportLibrary = true
+        proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
     }
 
     applicationVariants.all { variant ->
@@ -80,10 +81,14 @@ android {
     }
 
     buildTypes {
+        debug {
+            // AGP disables R8 obfuscation for debuggable builds.
+            debuggable false
+            minifyEnabled true
+        }
         release {
-            minifyEnabled false
-            shrinkResources false
-            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+            minifyEnabled true
+            shrinkResources true
             ndk {
                 debugSymbolLevel 'SYMBOL_TABLE'
             }
@@ -91,6 +96,8 @@ android {
     }
     packagingOptions {
         resources {
+            // Netty's BlockHound integration is available only on the desktop JVM.
+            excludes += ['META-INF/services/reactor.blockhound.integration.BlockHoundIntegration']
             excludes += ['META-INF/INDEX.LIST', 'META-INF/io.netty.versions.properties', 'META-INF/DEPENDENCIES', 'META-INF/LICENSE', 'META-INF/LICENSE.txt', 'META-INF/license.txt', 'META-INF/NOTICE', 'META-INF/NOTICE.txt', 'META-INF/notice.txt', 'META-INF/ASL2.0', 'META-INF/*.kotlin_module']
         }
     }
@@ -128,6 +135,9 @@ dependencies {
     implementation 'commons-io:commons-io:2.18.0'
     implementation 'net.lingala.zip4j:zip4j:2.11.6'
     implementation 'com.github.bumptech.glide:glide:4.16.0'
+    implementation 'io.noties.markwon:core:4.6.2'
+    implementation 'io.noties.markwon:image:4.6.2'
+    implementation 'com.caverock:androidsvg-aar:1.4'
     annotationProcessor 'com.github.bumptech.glide:compiler:4.16.0'
     implementation 'com.google.android.material:material:1.9.0'
     implementation 'com.github.dlazaro66:QRCodeReaderView:2.0.3'

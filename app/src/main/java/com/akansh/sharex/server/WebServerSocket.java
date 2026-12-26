@@ -18,11 +18,13 @@ import io.netty.bootstrap.ServerBootstrap;
 import io.netty.channel.Channel;
 import io.netty.channel.ChannelInitializer;
 import io.netty.channel.EventLoopGroup;
+import io.netty.channel.SimpleChannelInboundHandler;
 import io.netty.channel.nio.NioEventLoopGroup;
 import io.netty.channel.socket.SocketChannel;
 import io.netty.channel.socket.nio.NioServerSocketChannel;
 import io.netty.handler.codec.http.HttpObjectAggregator;
 import io.netty.handler.codec.http.HttpServerCodec;
+import io.netty.handler.codec.http.FullHttpRequest;
 import io.netty.handler.codec.http.websocketx.TextWebSocketFrame;
 import io.netty.handler.codec.http.websocketx.WebSocketFrame;
 import io.netty.handler.codec.http.websocketx.WebSocketServerProtocolHandler;
@@ -67,8 +69,8 @@ public final class WebServerSocket {
                             if (ssl != null) socket.pipeline().addLast(ssl.newHandler(socket.alloc()));
                             socket.pipeline().addLast(new HttpServerCodec());
                             socket.pipeline().addLast(new HttpObjectAggregator(64 * 1024));
-                            socket.pipeline().addLast(new io.netty.channel.SimpleChannelInboundHandler<io.netty.handler.codec.http.FullHttpRequest>() {
-                                @Override protected void channelRead0(io.netty.channel.ChannelHandlerContext context, io.netty.handler.codec.http.FullHttpRequest request) {
+                            socket.pipeline().addLast(new SimpleChannelInboundHandler<FullHttpRequest>(FullHttpRequest.class) {
+                                @Override protected void channelRead0(io.netty.channel.ChannelHandlerContext context, FullHttpRequest request) {
                                     if (!authorization.test(request)) {
                                         context.writeAndFlush(new io.netty.handler.codec.http.DefaultFullHttpResponse(io.netty.handler.codec.http.HttpVersion.HTTP_1_1,
                                                 io.netty.handler.codec.http.HttpResponseStatus.UNAUTHORIZED)).addListener(io.netty.channel.ChannelFutureListener.CLOSE);
@@ -93,8 +95,12 @@ public final class WebServerSocket {
         }
     }
 
-    private final class WebSocketHandler extends io.netty.channel.SimpleChannelInboundHandler<WebSocketFrame> {
+    private final class WebSocketHandler extends SimpleChannelInboundHandler<WebSocketFrame> {
         private WSDSocket socket;
+
+        private WebSocketHandler() {
+            super(WebSocketFrame.class);
+        }
 
         @Override public void userEventTriggered(io.netty.channel.ChannelHandlerContext context, Object event) throws Exception {
             if (event == WebSocketServerProtocolHandler.ServerHandshakeStateEvent.HANDSHAKE_COMPLETE) {

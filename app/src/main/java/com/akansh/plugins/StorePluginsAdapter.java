@@ -1,15 +1,12 @@
 package com.akansh.plugins;
 
 import android.content.Context;
-import android.graphics.text.LineBreaker;
-import android.os.Build;
 import android.text.TextUtils;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
-import com.google.android.material.button.MaterialButton;
 import android.widget.TextView;
-import android.widget.Toast;
+
 
 import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
@@ -49,19 +46,8 @@ public class StorePluginsAdapter extends RecyclerView.Adapter<StorePluginsAdapte
         holder.plugin_description.setEllipsize(TextUtils.TruncateAt.END);
         holder.plugin_description.setMaxLines(3);
 
-        if(plugin.isPlugin_installed()) {
-            holder.plugin_install_btn.setText("Installed");
-            holder.plugin_install_btn.setIconResource(R.drawable.ic_installed);
-            holder.plugin_install_btn.setEnabled(false);
-            holder.plugin_install_btn.setAlpha(0.72f);
-            holder.plugin_install_btn.setContentDescription(plugin.getPlugin_name() + " is installed");
-        }else{
-            holder.plugin_install_btn.setText("Install");
-            holder.plugin_install_btn.setIconResource(R.drawable.ic_install);
-            holder.plugin_install_btn.setEnabled(true);
-            holder.plugin_install_btn.setAlpha(1f);
-            holder.plugin_install_btn.setContentDescription("Install " + plugin.getPlugin_name());
-        }
+        new PluginPresentation(ctx, plugin.getPlugin_package_name(), null)
+                .loadIcon(holder.itemView.findViewById(R.id.imageView));
     }
 
     public void updateStorePluginsList(ArrayList<Plugin> updatedPluginsList) {
@@ -77,7 +63,6 @@ public class StorePluginsAdapter extends RecyclerView.Adapter<StorePluginsAdapte
     public class ItemViewHolder extends RecyclerView.ViewHolder {
 
         public TextView plugin_title, plugin_version, plugin_author, plugin_description;
-        public MaterialButton plugin_install_btn;
 
         public ItemViewHolder(@NonNull View itemView) {
             super(itemView);
@@ -85,37 +70,11 @@ public class StorePluginsAdapter extends RecyclerView.Adapter<StorePluginsAdapte
             plugin_version = itemView.findViewById(R.id.store_version);
             plugin_author = itemView.findViewById(R.id.store_author);
             plugin_description = itemView.findViewById(R.id.store_description);
-            plugin_install_btn = itemView.findViewById(R.id.store_install_btn);
 
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                plugin_description.setJustificationMode(LineBreaker.JUSTIFICATION_MODE_INTER_WORD);
-            }
-
-            plugin_install_btn.setOnClickListener(v -> {
-                if(storePluginsActionListener != null) {
-                    int position = getBindingAdapterPosition();
-                    if (position == RecyclerView.NO_POSITION) return;
-                    Plugin p = pluginArrayList.get(position);
-                    if(!p.isPlugin_installed()) {
-                        storePluginsActionListener.onPluginInstall(p.getPlugin_package_name());
-                    }else{
-                        Toast.makeText(ctx, "Plugin Already Installed!", Toast.LENGTH_LONG).show();
-                    }
-                }
-            });
-
-            plugin_description.setOnClickListener(v -> {
+            itemView.setOnClickListener(view -> {
                 int position = getBindingAdapterPosition();
-                if (position == RecyclerView.NO_POSITION) return;
-                Plugin plugin = pluginArrayList.get(position);
-                if(plugin.getPlugin_description().length() > 300) {
-                    if(plugin_description.getEllipsize() == TextUtils.TruncateAt.END) {
-                        plugin_description.setEllipsize(null);
-                        plugin_description.setMaxLines(100);
-                    }else{
-                        plugin_description.setEllipsize(TextUtils.TruncateAt.END);
-                        plugin_description.setMaxLines(3);
-                    }
+                if (position != RecyclerView.NO_POSITION && storePluginsActionListener != null) {
+                    storePluginsActionListener.onOpenPlugin(pluginArrayList.get(position));
                 }
             });
         }
@@ -126,7 +85,7 @@ public class StorePluginsAdapter extends RecyclerView.Adapter<StorePluginsAdapte
     }
 
     public interface StorePluginsActionListener {
-        void onPluginInstall(String package_name);
+        void onOpenPlugin(Plugin plugin);
     }
 
 }
