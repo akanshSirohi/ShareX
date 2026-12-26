@@ -90,10 +90,20 @@ public final class PrivateSelection {
     }
 
     public int add(List<Uri> uris, long session) throws IOException {
+        return prepare(uris, session, false, false);
+    }
+
+    /** Import copies read through the sender's URI grants. */
+    public int importSharedFiles(List<Uri> uris, long session, boolean append) throws IOException {
+        return prepare(uris, session, true, !append);
+    }
+
+    private int prepare(List<Uri> uris, long session, boolean externalShare, boolean replace) throws IOException {
         synchronized (LOCK) {
             if (session != currentSession()) return uris.size();
-            Set<String> paths = read();
-            pruneCopies(paths);
+            Set<String> existing = read();
+            Set<String> paths = replace ? new LinkedHashSet<>() : existing;
+            pruneCopies(existing);
             int failed = 0;
             try {
                 long remaining = MAX_STAGED_BYTES;
@@ -105,7 +115,7 @@ public final class PrivateSelection {
                 for (Uri uri : uris) {
                     if (session != currentSession()) return uris.size();
                     try {
-                        File file = resolve(uri, paths, remaining, session);
+                        File file = resolve(uri, paths, remaining, session, externalShare);
                         if (paths.add(file.getAbsolutePath())) {
                             changed = true;
                             if (isStaged(file)) remaining -= file.length();
@@ -208,7 +218,16 @@ public final class PrivateSelection {
         return deadline;
     }
 
-    private File resolve(Uri uri, Set<String> paths, long remaining, long session) throws IOException {
+    private File resolve(Uri uri, Set<String> paths, long remaining, long session,
+                         boolean externalShare) throws IOException {
+        if (externalShare) {
+            if (!"content".equals(uri.getScheme())
+                    || context.checkUriPermission(uri, android.os.Process.myPid(), android.os.Process.myUid(),
+                    Intent.FLAG_GRANT_READ_URI_PERMISSION) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                throw new IOException("Missing read grant for shared file");
+            }
+            return copy(uri, remaining, session, null);
+        }
         String resolved = null;
         try {
             resolved = UriResolverUtil.getPath(context, uri);
@@ -224,7 +243,10 @@ public final class PrivateSelection {
             File file = new File(path);
             if (directory.equals(file.getParentFile())) return file;
         }
+        return copy(uri, remaining, session, directory);
+    }
 
+    private File copy(Uri uri, long remaining, long session, File directory) throws IOException {
         String name = "Shared file";
         long size = -1;
         try (Cursor cursor = context.getContentResolver().query(uri,
@@ -239,7 +261,12 @@ public final class PrivateSelection {
         name = name.replaceAll("[/\\\\\\r\\n]", "_").trim();
         if (name.isEmpty() || name.equals(".") || name.equals("..")) name = "Shared file";
         if (remaining < 0 || size > remaining) throw new IOException("Private share storage limit reached");
-        if (!directory.mkdirs()) throw new IOException("Cannot create private share directory");
+        if (directory == null) {
+            Files.createDirectories(copies.toPath());
+            directory = Files.createTempDirectory(copies.toPath(), "incoming-").toFile();
+        } else if (!directory.mkdirs()) {
+            throw new IOException("Cannot create private share directory");
+        }
         File file = new File(directory, name);
         try {
             long available = Math.min(remaining, directory.getUsableSpace() - FREE_SPACE_RESERVE);

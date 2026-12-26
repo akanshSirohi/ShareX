@@ -4,6 +4,10 @@
     <string name="ver">v3.0.1</string>
     <string name="private_selection_unavailable">Some files could not be prepared. Check available storage or choose files stored on this device.</string>
     <string name="private_selection_save_failed">Could not save the shared files list.</string>
+    <string name="incoming_share_preparing">Preparing shared files…</string>
+    <string name="incoming_share_no_files">ShareX needs a file attachment to start sharing.</string>
+    <string name="incoming_share_unreadable">ShareX could not read any of the shared files.</string>
+    <string name="incoming_share_network_needed">Files selected. Connect to Wi-Fi or enable a hotspot, then start sharing.</string>
     <string name="join_community">Join community</string>
     <string name="community_link_unavailable">No app can open the Telegram link.</string>
     <string name="sutitle">By Akansh Sirohi</string>
