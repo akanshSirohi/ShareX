@@ -119,6 +119,15 @@ public class InstalledPluginsAdapter extends RecyclerView.Adapter<InstalledPlugi
     public void onBindViewHolder(@NonNull ItemViewHolder holder, int position) {
         Plugin plugin = this.pluginArrayList.get(position);
         holder.plugin_title.setText(plugin.getPlugin_name());
+        holder.plugin_title.setOnClickListener(view -> {
+            if (listener != null) listener.onOpenPlugin(plugin);
+        });
+        View icon = holder.itemView.findViewById(R.id.imageView);
+        new PluginPresentation(ctx, plugin.getPlugin_package_name(), PluginPresentation.installedFolder(ctx, plugin.getPlugin_uid()))
+                .loadIcon((android.widget.ImageView) icon);
+        icon.setOnClickListener(view -> {
+            if (listener != null) listener.onOpenPlugin(plugin);
+        });
         holder.plugin_author.setText(plugin.getPlugin_author());
         holder.plugin_version.setText(plugin.getPlugin_version());
         holder.plugin_description.setText(plugin.getPlugin_description());
@@ -160,6 +169,7 @@ public class InstalledPluginsAdapter extends RecyclerView.Adapter<InstalledPlugi
     }
 
     public interface InstalledPluginsActionListener {
+        void onOpenPlugin(Plugin plugin);
         void onUninstallPlugin(Plugin plugin);
         void onUpdatePlugin(Plugin plugin);
         void onPluginStatusChange(String uid, boolean status);

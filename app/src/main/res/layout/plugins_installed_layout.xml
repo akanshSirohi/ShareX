@@ -48,4 +48,11 @@
             android:layout_marginTop="20dp"
             android:text="@string/plugins_browse_store" />
     </LinearLayout>
+    <TextView
+        android:id="@+id/installed_search_empty"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center"
+        android:text="@string/plugin_search_empty"
+        android:visibility="gone" />
 </FrameLayout>

@@ -54,8 +54,11 @@ import androidx.cardview.widget.CardView;
 import androidx.constraintlayout.widget.ConstraintLayout;
 import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
+import androidx.core.content.IntentCompat;
 import androidx.core.view.GravityCompat;
 import androidx.drawerlayout.widget.DrawerLayout;
+import androidx.lifecycle.ViewModel;
+import androidx.lifecycle.ViewModelProvider;
 
 import com.akansh.sharex.R;
 import com.akansh.sharex.common.GenerateQR;
@@ -83,9 +86,12 @@ import com.google.android.material.materialswitch.MaterialSwitch;
 
 import java.io.File;
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.Timer;
 import java.util.TimerTask;
+import java.util.concurrent.CompletableFuture;
 
 public class MainActivity extends AppCompatActivity {
 
@@ -123,6 +129,14 @@ public class MainActivity extends AppCompatActivity {
     private List<String> selectedFiles = new ArrayList<>();
     private PrivateSelection privateSelection;
     private boolean preparingSelection;
+    private IncomingShare incomingShare;
+    private boolean webInterfaceReady;
+
+    public static final class IncomingShare extends ViewModel {
+        private CompletableFuture<Integer> preparing;
+        private boolean startPending;
+        private boolean stoppingFolderServer;
+    }
     private static final java.util.concurrent.Executor DEVELOPMENT_STORAGE_IO =
             java.util.concurrent.Executors.newSingleThreadExecutor();
     ThemesData themesData = new ThemesData();
@@ -145,6 +159,7 @@ public class MainActivity extends AppCompatActivity {
         setContentView(R.layout.activity_main);
         EdgeToEdge.apply(this, findScreenView(R.id.root_container));
         utils = new Utils(this);
+        incomingShare = new ViewModelProvider(this).get(IncomingShare.class);
         serverRoot = utils.loadRoot();
         deviceManager = new DeviceManager(this);
         qrDialog = new Dialog(this);
@@ -176,6 +191,11 @@ public class MainActivity extends AppCompatActivity {
         int destination = savedInstanceState == null ? destinationFromIntent(getIntent())
                 : savedInstanceState.getInt(EXTRA_DESTINATION, R.id.home);
         navigateToDestination(destination, false);
+        if (incomingShare.preparing != null) {
+            watchIncomingShare(incomingShare.preparing);
+        } else if (savedInstanceState == null) {
+            receiveSharedFiles(getIntent());
+        }
     }
 
     // Both sharing pages stay attached so the activity can coordinate the shared server session.
@@ -309,6 +329,7 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private int destinationFromIntent(Intent intent) {
+        if (isFileShare(intent)) return R.id.home;
         return intent.getIntExtra(EXTRA_DESTINATION,
                 intent.getBooleanExtra("open_settings", false) ? R.id.settings : R.id.home);
     }
@@ -426,6 +447,7 @@ public class MainActivity extends AppCompatActivity {
         lastSampleTime = android.os.SystemClock.elapsedRealtime();
         activityHandler.removeCallbacks(activitySampler);
         activityHandler.post(activitySampler);
+        startIncomingShareIfReady();
     }
 
     @Override
@@ -433,6 +455,7 @@ public class MainActivity extends AppCompatActivity {
         super.onNewIntent(intent);
         setIntent(intent);
         navigateToDestination(destinationFromIntent(intent), false);
+        receiveSharedFiles(intent);
     }
 
     @Override
@@ -456,7 +479,7 @@ public class MainActivity extends AppCompatActivity {
             }
         }
         View.OnClickListener sharingListener = view -> {
-            if (!utils.isServiceRunning(ServerService.class) && !checkStoragePermissions()) {
+            if (!utils.isServiceRunning(ServerService.class) && !canStartSharing()) {
                 new MaterialAlertDialogBuilder(this)
                         .setTitle(R.string.permissions_storage_title)
                         .setMessage(R.string.permissions_storage_reason)
@@ -484,11 +507,14 @@ public class MainActivity extends AppCompatActivity {
 
         // The installer controls version checks and optional development refreshes.
         WebInterfaceSetup webInterfaceSetup=new WebInterfaceSetup(getPackageName(), this, this, utils);
-        if(webInterfaceSetup.needsSetup()) {
+        webInterfaceReady = !webInterfaceSetup.needsSetup();
+        if(!webInterfaceReady) {
             webInterfaceSetup.setupListeners=new WebInterfaceSetup.SetupListeners() {
                 @Override
                 public void onSetupCompeted(boolean status) {
                     progress.cancel();
+                    webInterfaceReady = status;
+                    if (status) startIncomingShareIfReady();
                     if(!status) {
                         AlertDialog.Builder builder = new AlertDialog.Builder(MainActivity.this);
                         builder.setTitle(utils.getSpannableFont("Error"));
@@ -655,6 +681,7 @@ public class MainActivity extends AppCompatActivity {
             runOnUiThread(()->{
                 changeUI(Constants.SERVER_OFF);
                 PrivateSelection.IO.execute(() -> refreshSelectedFiles(null, false));
+                startIncomingShareIfReady();
             });
         }else if (action.equals(Constants.ACTION_PRIVATE_SELECTION_CHANGED)) {
             PrivateSelection.IO.execute(() -> refreshSelectedFiles(null, false));
@@ -986,7 +1013,7 @@ public class MainActivity extends AppCompatActivity {
     }
 
     public void startServer() {
-        if (!checkStoragePermissions()) {
+        if (!canStartSharing()) {
             showSnackbar(getString(R.string.permissions_storage_needed));
             return;
         }
@@ -994,6 +1021,108 @@ public class MainActivity extends AppCompatActivity {
             Intent intent = new Intent(MainActivity.this, ServerService.class);
             ContextCompat.startForegroundService(this, intent);
         }
+    }
+
+    private boolean canStartSharing() {
+        return utils.loadSetting(Constants.PRIVATE_MODE) || checkStoragePermissions();
+    }
+
+    private static boolean isFileShare(Intent intent) {
+        return Intent.ACTION_SEND.equals(intent.getAction()) || Intent.ACTION_SEND_MULTIPLE.equals(intent.getAction());
+    }
+
+    private void receiveSharedFiles(Intent intent) {
+        if (!isFileShare(intent)) return;
+        Set<Uri> files = new LinkedHashSet<>();
+        try {
+            if (Intent.ACTION_SEND_MULTIPLE.equals(intent.getAction())) {
+                List<Uri> streams = IntentCompat.getParcelableArrayListExtra(intent, Intent.EXTRA_STREAM, Uri.class);
+                if (streams != null) files.addAll(streams);
+            } else {
+                files.add(IntentCompat.getParcelableExtra(intent, Intent.EXTRA_STREAM, Uri.class));
+            }
+            ClipData clip = intent.getClipData();
+            if (clip != null) {
+                for (int i = 0; i < clip.getItemCount(); i++) files.add(clip.getItemAt(i).getUri());
+            }
+            files.removeIf(uri -> uri == null || !"content".equals(uri.getScheme()));
+        } catch (RuntimeException error) {
+            files.clear();
+            Log.w(Constants.LOG_TAG, "Invalid incoming file share", error);
+        }
+        if (files.isEmpty()) {
+            whenSharingPagesReady(() -> showSnackbar(getString(R.string.incoming_share_no_files)));
+            return;
+        }
+
+        List<Uri> uris = new ArrayList<>(files);
+        PrivateSelection selection = new PrivateSelection(getApplicationContext());
+        boolean append = utils.loadSetting(Constants.PRIVATE_MODE) && utils.isServiceRunning(ServerService.class);
+        long session = PrivateSelection.currentSession();
+        CompletableFuture<Integer> result = new CompletableFuture<>();
+        incomingShare.startPending = false;
+        incomingShare.preparing = result;
+        watchIncomingShare(result);
+        PrivateSelection.IO.execute(() -> {
+            try {
+                int failed = selection.importSharedFiles(uris, session, append);
+                result.complete(failed == uris.size() ? -1 : failed);
+            } catch (java.io.IOException | RuntimeException error) {
+                Log.w(Constants.LOG_TAG, "Unable to import shared files", error);
+                result.completeExceptionally(error);
+            }
+        });
+    }
+
+    private void watchIncomingShare(CompletableFuture<Integer> result) {
+        whenSharingPagesReady(() -> {
+            if (incomingShare.preparing != result) return;
+            findScreenView(R.id.select_files_btn).setEnabled(false);
+            findScreenView(R.id.select_media_btn).setEnabled(false);
+            if (!utils.loadSetting(Constants.PRIVATE_MODE)) {
+                showSnackbar(getString(R.string.incoming_share_preparing));
+            }
+            updateSelectedFilesUI();
+        });
+        result.whenComplete((failed, error) -> activityHandler.post(() -> {
+            if (isDestroyed() || isFinishing()) return;
+            whenSharingPagesReady(() -> {
+                if (incomingShare.preparing != result) return;
+                incomingShare.preparing = null;
+                if (error != null) {
+                    PrivateSelection.IO.execute(() -> refreshSelectedFiles(
+                            getString(R.string.private_selection_save_failed), false));
+                    return;
+                }
+                if (failed < 0) {
+                    PrivateSelection.IO.execute(() -> refreshSelectedFiles(
+                            getString(R.string.incoming_share_unreadable), false));
+                    return;
+                }
+                if (!utils.loadSetting(Constants.PRIVATE_MODE)
+                        && utils.isServiceRunning(ServerService.class)) {
+                    incomingShare.stoppingFolderServer = true;
+                    stopServer();
+                }
+                utils.saveSetting(Constants.PRIVATE_MODE, true);
+                privateMode();
+                incomingShare.startPending = true;
+                PrivateSelection.IO.execute(() -> refreshSelectedFiles(failed > 0
+                        ? getString(R.string.private_selection_unavailable) : null, false));
+                startIncomingShareIfReady();
+            });
+        }));
+    }
+
+    private void startIncomingShareIfReady() {
+        if (!incomingShare.startPending || !activityResumed || !webInterfaceReady) return;
+        boolean running = utils.isServiceRunning(ServerService.class);
+        if (incomingShare.stoppingFolderServer && running) return;
+        incomingShare.stoppingFolderServer = false;
+        incomingShare.startPending = false;
+        if (running || !utils.loadSetting(Constants.PRIVATE_MODE)) return;
+        if (isValidIP()) startServer();
+        else showSnackbar(getString(R.string.incoming_share_network_needed));
     }
 
     public void toggleQRView() {
@@ -1101,7 +1230,7 @@ public class MainActivity extends AppCompatActivity {
             if (isDestroyed() || homePageView == null) return;
             if (updated != null) selectedFiles = updated;
             if (finishedPreparing) preparingSelection = false;
-            if (!preparingSelection) {
+            if (!preparingSelection && incomingShare.preparing == null) {
                 updateSelectedFilesUI();
                 findScreenView(R.id.select_files_btn).setEnabled(true);
                 findScreenView(R.id.select_media_btn).setEnabled(true);
@@ -1112,6 +1241,11 @@ public class MainActivity extends AppCompatActivity {
 
     private void updateSelectedFilesUI() {
         TextView summary = findScreenView(R.id.selected_files_summary);
+        if (incomingShare.preparing != null) {
+            summary.setText(R.string.incoming_share_preparing);
+            findScreenView(R.id.manage_files_btn).setVisibility(View.GONE);
+            return;
+        }
         int count = selectedFiles.size();
         summary.setText(count == 0 ? getString(R.string.no_files_selected)
                 : getResources().getQuantityString(R.plurals.files_selected, count, count));

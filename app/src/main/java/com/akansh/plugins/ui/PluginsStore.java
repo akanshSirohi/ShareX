@@ -36,7 +36,6 @@ public class PluginsStore extends Fragment {
     PluginsManager pluginsManager;
     StorePluginsAdapter storePluginsAdapter;
     ArrayList<Plugin> storePluginsListItems = new ArrayList<>();
-    PluginsStoreActionListener pluginsStoreActionListener;
     RecyclerView storePluginsList;
 
     public PluginsStore() {
@@ -58,10 +57,6 @@ public class PluginsStore extends Fragment {
         super.onCreate(savedInstanceState);
     }
 
-    public void setPluginsStoreActionListener(PluginsStoreActionListener pluginsStoreActionListener) {
-        this.pluginsStoreActionListener = pluginsStoreActionListener;
-    }
-
     @Nullable
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container, @Nullable Bundle savedInstanceState) {
@@ -75,14 +70,10 @@ public class PluginsStore extends Fragment {
             storePluginsListItems = getPluginsListFromJson(filePath);
         }
         storePluginsAdapter = new StorePluginsAdapter(ctx, storePluginsListItems);
-        storePluginsAdapter.setStorePluginsActionListener(package_name -> {
-            pluginsManager.downloadPlugin(package_name);
-            if(pluginsStoreActionListener != null) {
-                pluginsStoreActionListener.onPluginInstallStarted();
-            }
-        });
+        storePluginsAdapter.setStorePluginsActionListener(plugin ->
+                ((PluginsActivity) requireActivity()).openPlugin(plugin, true));
         storePluginsList.setAdapter(storePluginsAdapter);
-        emptyState.setVisibility(storePluginsListItems.isEmpty() ? View.VISIBLE : View.GONE);
+        filter(emptyState);
         return view;
     }
 
@@ -130,11 +121,21 @@ public class PluginsStore extends Fragment {
         if (pluginsManager == null) return;
         File filePath = new File(pluginsManager.getPlugins_dir(), Constants.APPS_CONFIG);
         storePluginsListItems = getPluginsListFromJson(filePath);
-        if (getView() != null && storePluginsAdapter != null) {
-            storePluginsAdapter.updateStorePluginsList(storePluginsListItems);
-            getView().findViewById(R.id.store_empty_state)
-                    .setVisibility(storePluginsListItems.isEmpty() ? View.VISIBLE : View.GONE);
-        }
+        applySearch();
+    }
+
+    void applySearch() {
+        if (getView() != null && storePluginsAdapter != null) filter(getView().findViewById(R.id.store_empty_state));
+    }
+
+    private void filter(View emptyState) {
+        PluginsActivity host = (PluginsActivity) requireActivity();
+        ArrayList<Plugin> results = new ArrayList<>();
+        for (Plugin plugin : storePluginsListItems) if (host.matchesSearch(plugin)) results.add(plugin);
+        storePluginsAdapter.updateStorePluginsList(results);
+        emptyState.setVisibility(results.isEmpty() && !host.isSearching() ? View.VISIBLE : View.GONE);
+        ((View) emptyState.getParent()).findViewById(R.id.store_search_empty)
+                .setVisibility(results.isEmpty() && host.isSearching() ? View.VISIBLE : View.GONE);
     }
 
     @Override
@@ -144,7 +145,4 @@ public class PluginsStore extends Fragment {
         super.onDestroyView();
     }
 
-    public interface PluginsStoreActionListener {
-        void onPluginInstallStarted();
-    }
 }

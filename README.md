@@ -95,6 +95,16 @@ Local builds stay on the development computer. The Next.js starter uses `.next/`
 
 To install a packaged plugin, open **Plugins > Install from ZIP**, choose the ZIP, and confirm the trust warning only if you trust the plugin. The ZIP must contain `config.json` and `index.html` at its root. Local imports validate archive paths and sizes before staging the installation, and may replace an existing plugin with the same package and version. Plugin database files are preserved.
 
+### Plugin Store presentation
+
+Add these optional files at the root of the plugin's catalog folder. For ZIP installations, include them at the ZIP root as well.
+
+- `readme.md` contains the full description in Markdown. ShareX also accepts `README.md` and uses the catalog description when neither file is available.
+- `app_icon.svg`, `app_icon.png`, or `app_icon.jpg` supplies the plugin icon. If multiple files are present, ShareX tries them in that order. Use a self-contained SVG.
+- `sharex_store_gallery/` holds screenshots and other images. ShareX shows images in that folder in the details gallery. To place an image inside the description, use a relative Markdown link such as `![Main screen](sharex_store_gallery/main.png)`. Supported gallery formats are PNG, JPEG, WebP, GIF, and SVG.
+
+In the Store, tap a plugin card to read the details and install the plugin. Tap a screenshot to open the full-screen viewer. Swipe between images, pinch or double-tap to zoom, and drag to pan.
+
 ## Quick Open ShareX Url In PC
 1) Open Notepad
 2) Paste the below code in it

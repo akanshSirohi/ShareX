@@ -56,10 +56,11 @@ public class PluginCatalogTest {
                 StorePluginsAdapter store = new StorePluginsAdapter(activity.getApplicationContext(), plugins);
                 StorePluginsAdapter.ItemViewHolder holder = store.onCreateViewHolder(parent, 0);
                 store.onBindViewHolder(holder, 0);
-                assertNotNull(holder.plugin_install_btn.getIcon());
+                assertTrue(holder.itemView.isClickable());
+                assertFalse(holder.plugin_description.isClickable());
                 plugins.get(0).setPlugin_installed(true);
                 store.onBindViewHolder(holder, 0);
-                assertFalse(holder.plugin_install_btn.isEnabled());
+                assertTrue(holder.itemView.isEnabled());
                 InstalledPluginsAdapter installed = new InstalledPluginsAdapter(activity.getApplicationContext(), plugins);
                 installed.onBindViewHolder(installed.onCreateViewHolder(parent, 0), 0);
             });
@@ -81,6 +82,61 @@ public class PluginCatalogTest {
     private static final String CATALOG = "[{\"name\":\"Test Plugin\","
             + "\"package\":\"sharex.test.plugin\",\"description\":\"Test\","
             + "\"author\":\"Test\",\"version\":\"v3.0.0\",\"versionCode\":3}]";
+
+    @Test
+    public void searchOpensFromHeaderAndClosesOnBack() {
+        try (ActivityScenario<PluginsActivity> scenario = ActivityScenario.launch(PluginsActivity.class)) {
+            scenario.onActivity(activity -> {
+                androidx.appcompat.widget.SearchView search = activity.findViewById(R.id.plugins_search);
+                assertEquals(android.view.View.GONE, activity.findViewById(R.id.plugins_search_row).getVisibility());
+                activity.findViewById(R.id.plugins_search_button).performClick();
+                assertEquals(android.view.View.VISIBLE, activity.findViewById(R.id.plugins_search_row).getVisibility());
+                search.setQuery("notes", false);
+                assertTrue(activity.isSearching());
+                activity.getOnBackPressedDispatcher().onBackPressed();
+                assertEquals(android.view.View.GONE, activity.findViewById(R.id.plugins_search_row).getVisibility());
+                assertFalse(activity.isSearching());
+            });
+        }
+    }
+
+    @Test
+    public void screenshotViewerOpensSelectedImageAndSwipesBothWays() {
+        android.content.Context context = androidx.test.core.app.ApplicationProvider.getApplicationContext();
+        android.content.Intent intent = new android.content.Intent(context, ScreenshotActivity.class)
+                .putExtra("package", "sharex.dropboard.plugin")
+                .putStringArrayListExtra("paths", new ArrayList<>(java.util.Arrays.asList(
+                        "sharex_store_gallery/desktop.png", "sharex_store_gallery/mobile.png")))
+                .putExtra("selected", 1);
+        try (ActivityScenario<ScreenshotActivity> scenario = ActivityScenario.launch(intent)) {
+            onView(withId(R.id.screenshot_position)).check(
+                    androidx.test.espresso.assertion.ViewAssertions.matches(withText("2 of 2")));
+            onView(withId(R.id.screenshot_pages)).perform(androidx.test.espresso.action.ViewActions.swipeRight());
+            onView(withId(R.id.screenshot_position)).check(
+                    androidx.test.espresso.assertion.ViewAssertions.matches(withText("1 of 2")));
+            onView(withId(R.id.screenshot_pages)).perform(androidx.test.espresso.action.ViewActions.swipeLeft());
+            onView(withId(R.id.screenshot_position)).check(
+                    androidx.test.espresso.assertion.ViewAssertions.matches(withText("2 of 2")));
+        }
+    }
+
+    @Test
+    public void detailsRenderMarkdownAndRestrictGalleryPaths() {
+        assertEquals("sharex_store_gallery/Screenshot 1.png",
+                PluginDetailsActivity.galleryPath("./sharex_store_gallery/Screenshot%201.png"));
+        assertNull(PluginDetailsActivity.galleryPath("sharex_store_gallery/../outside.png"));
+        assertNull(PluginDetailsActivity.galleryPath("https://example.com/sharex_store_gallery/test.png"));
+        assertNull(PluginDetailsActivity.galleryPath("outside.png"));
+        try (ActivityScenario<PluginsActivity> scenario = ActivityScenario.launch(PluginsActivity.class)) {
+            scenario.onActivity(activity -> {
+                android.text.Spanned text = io.noties.markwon.Markwon.create(activity)
+                        .toMarkdown("# Plugin\n\n**Details**");
+                assertTrue(text.toString().contains("Details"));
+                assertFalse(text.toString().contains("**"));
+                assertTrue(text.getSpans(0, text.length(), Object.class).length > 0);
+            });
+        }
+    }
 
     @Test
     public void coldStoreRefreshesWhenCatalogArrivesAndCacheCallbackRunsOnMainThread() throws Exception {

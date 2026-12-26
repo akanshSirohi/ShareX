@@ -85,6 +85,11 @@ public class InstalledPlugins extends Fragment {
         installedPluginsAdapter = new InstalledPluginsAdapter(ctx, installedPluginsList);
         installedPluginsAdapter.setListener(new InstalledPluginsAdapter.InstalledPluginsActionListener() {
             @Override
+            public void onOpenPlugin(Plugin plugin) {
+                ((PluginsActivity) requireActivity()).openPlugin(plugin, false);
+            }
+
+            @Override
             public void onUninstallPlugin(Plugin plugin) {
                 if(installedPluginsActionListener != null) {
                     installedPluginsActionListener.onPluginUninstallStarted();
@@ -92,8 +97,7 @@ public class InstalledPlugins extends Fragment {
                 PluginsManager pluginsManager = new PluginsManager(activity, ctx, new Utils(ctx));
                 boolean res = pluginsManager.uninstallPlugin(plugin.getPlugin_uid());
                 if(res) {
-                    installedPluginsAdapter.removeItem(plugin.getPlugin_uid());
-                    checkPluginsEmpty();
+                    updatePluginsList();
                 }
                 if(installedPluginsActionListener != null) installedPluginsActionListener.onPluginUninstalled();
             }
@@ -128,9 +132,8 @@ public class InstalledPlugins extends Fragment {
             }
         });
         pluginsListView.setAdapter(installedPluginsAdapter);
-        if(installedPluginsList.size() == 0) {
-            empty_plugins_list.setVisibility(View.VISIBLE);
-        }else{
+        applySearch();
+        if (!installedPluginsList.isEmpty()) {
             viewHandler.postDelayed(checkUpdates, 3000);
         }
         return view;
@@ -148,11 +151,7 @@ public class InstalledPlugins extends Fragment {
         if (installedPluginsAdapter == null || empty_plugins_list == null) {
             return;
         }
-        if(installedPluginsAdapter.getItemCount() == 0) {
-            empty_plugins_list.setVisibility(View.VISIBLE);
-        }else{
-            empty_plugins_list.setVisibility(View.GONE);
-        }
+        applySearch();
     }
 
     public void checkPluginsUpdates() {
@@ -184,8 +183,18 @@ public class InstalledPlugins extends Fragment {
     public void updatePluginsList() {
         if (getView() == null || pluginsDBHelper == null || installedPluginsAdapter == null) return;
         installedPluginsList = pluginsDBHelper.getInstalledPlugins();
-        installedPluginsAdapter.updateInstalledPluginsList(installedPluginsList);
         checkPluginsEmpty();
+    }
+
+    void applySearch() {
+        if (installedPluginsAdapter == null || empty_plugins_list == null) return;
+        PluginsActivity host = (PluginsActivity) requireActivity();
+        ArrayList<Plugin> matches = new ArrayList<>();
+        for (Plugin plugin : installedPluginsList) if (host.matchesSearch(plugin)) matches.add(plugin);
+        installedPluginsAdapter.updateInstalledPluginsList(matches);
+        empty_plugins_list.setVisibility(matches.isEmpty() && !host.isSearching() ? View.VISIBLE : View.GONE);
+        ((View) empty_plugins_list.getParent()).findViewById(R.id.installed_search_empty)
+                .setVisibility(matches.isEmpty() && host.isSearching() ? View.VISIBLE : View.GONE);
     }
 
     @Override

@@ -8,6 +8,11 @@ import com.akansh.sharex.common.Utils;
 import org.json.JSONObject;
 import org.junit.Test;
 import org.junit.runner.RunWith;
+import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.util.Arrays;
+import java.util.Base64;
+import java.util.Random;
 import java.util.concurrent.*;
 import okhttp3.*;
 import static org.junit.Assert.*;
@@ -32,6 +37,14 @@ public class PluginWebSocketTest {
             JSONObject message = new JSONObject().put("action", action);
             if (data != null) message.put("data", data);
             assertTrue(socket.send(message.toString()));
+        }
+        JSONObject files(String operation, String requestId, JSONObject data) throws Exception {
+            JSONObject message = new JSONObject().put("action", "plugin_file").put("operation", operation)
+                    .put("requestId", requestId).put("data", data);
+            assertTrue(socket.send(message.toString()));
+            JSONObject response = await("plugin_file_result");
+            assertEquals(requestId, response.getString("requestId"));
+            return response;
         }
         JSONObject await(String action) throws Exception {
             long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(8);
@@ -106,6 +119,10 @@ public class PluginWebSocketTest {
             first.send("read_json_file", new JSONObject().put("filename", "sample"));
             assertTrue(new JSONObject(first.await("return_read_json_file").getString("data")).getBoolean("works"));
 
+            assertTrue(first.files("list", "legacy-list", new JSONObject()).getJSONObject("data")
+                    .getJSONArray("files").toString().contains("\"id\":\"json:sample.json\""));
+            checkBinaryFiles(first, second, other);
+
             try (Response response = client.newCall(new Request.Builder().url("http://127.0.0.1:" + http.getListeningPort()
                     + "/ShareX?action=getFiles&token=" + token).build()).execute()) { assertEquals(401, response.code()); }
             Browser badKey = new Browser();
@@ -116,8 +133,16 @@ public class PluginWebSocketTest {
             badKey.socket.cancel();
 
             first.messages.clear(); second.messages.clear(); other.messages.clear();
+            assertTrue(second.files("upload_begin", "disconnect", new JSONObject()
+                    .put("filename", "interrupted.bin").put("size", 24).put("mimeType", "application/octet-stream"))
+                    .getBoolean("ok"));
+            assertTrue(second.files("upload_chunk", "partial", new JSONObject()
+                    .put("transferId", "disconnect").put("chunk", "AAEC")).getBoolean("ok"));
+            File pluginDirectory = new File(JsonDBHandler.storageRoot(context), "dev.sharex.instrumentation.plugin/files");
+            assertEquals(1, pluginDirectory.list((dir, name) -> name.startsWith(".upload-")).length);
             second.socket.close(1000, "Done");
             first.await("user_left");
+            assertEquals(0, pluginDirectory.list((dir, name) -> name.startsWith(".upload-")).length);
             assertNull("Departure events must not cross plugin namespaces", other.messages.poll(300, TimeUnit.MILLISECONDS));
 
             development.setEnabled(false);
@@ -134,5 +159,38 @@ public class PluginWebSocketTest {
             client.dispatcher().executorService().shutdownNow();
             client.connectionPool().evictAll();
         }
+    }
+
+    private void checkBinaryFiles(Browser first, Browser samePlugin, Browser other) throws Exception {
+        byte[] expected = new byte[2 * 256 * 1024 + 11];
+        new Random(42).nextBytes(expected);
+        JSONObject file = new JSONObject().put("filename", "café.zip").put("size", expected.length)
+                .put("mimeType", "application/zip");
+        assertTrue(first.files("upload_begin", "upload", file).getBoolean("ok"));
+        int chunkSize = 256 * 1024;
+        for (int offset = 0; offset < expected.length; offset += chunkSize) {
+            String chunk = Base64.getEncoder().encodeToString(
+                    Arrays.copyOfRange(expected, offset, Math.min(offset + chunkSize, expected.length)));
+            assertTrue(first.files("upload_chunk", "write-" + offset, new JSONObject()
+                    .put("transferId", "upload").put("chunk", chunk)).getBoolean("ok"));
+        }
+        JSONObject metadata = first.files("upload_commit", "commit", new JSONObject().put("transferId", "upload"))
+                .getJSONObject("data");
+        assertEquals("café.zip", metadata.getString("filename"));
+        JSONObject id = new JSONObject().put("id", metadata.getString("id"));
+        assertEquals("NOT_FOUND", other.files("read_begin", "isolated", id).getString("code"));
+        assertEquals(metadata.getLong("size"), samePlugin.files("read_begin", "download", id)
+                .getJSONObject("data").getLong("size"));
+        ByteArrayOutputStream output = new ByteArrayOutputStream();
+        JSONObject chunk;
+        int index = 0;
+        do {
+            chunk = samePlugin.files("read_chunk", "read-" + index++, new JSONObject().put("transferId", "download"))
+                    .getJSONObject("data");
+            output.write(Base64.getDecoder().decode(chunk.getString("chunk")));
+        } while (!chunk.getBoolean("done"));
+        assertArrayEquals(expected, output.toByteArray());
+        assertTrue(samePlugin.files("delete", "delete", id).getBoolean("ok"));
+        assertEquals("NOT_FOUND", first.files("read_begin", "read-deleted", id).getString("code"));
     }
 }

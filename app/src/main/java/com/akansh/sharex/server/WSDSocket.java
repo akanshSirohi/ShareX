@@ -4,7 +4,11 @@ import android.content.Context;
 
 import com.akansh.sharex.common.SocketActions;
 
+import org.json.JSONArray;
 import org.json.JSONObject;
+
+import java.util.concurrent.ScheduledFuture;
+import java.util.concurrent.TimeUnit;
 
 import io.netty.channel.ChannelHandlerContext;
 import io.netty.handler.codec.http.websocketx.TextWebSocketFrame;
@@ -16,6 +20,8 @@ final class WSDSocket {
     private final JsonDBHandler jsonDBHandler;
     private final String developmentPackage;
     private WsdSocketListener wsdSocketListener;
+    private PluginFiles pluginFiles;
+    private ScheduledFuture<?> fileCleanup;
 
     WSDSocket(ChannelHandlerContext context, Context appContext, String developmentPackage) {
         this.context = context;
@@ -36,6 +42,8 @@ final class WSDSocket {
     void close() { context.close(); }
 
     void onClose() {
+        if (fileCleanup != null) fileCleanup.cancel(false);
+        if (pluginFiles != null) pluginFiles.close();
         if (wsdSocketListener != null) wsdSocketListener.onRemoveUser(uuid, this);
     }
 
@@ -64,28 +72,41 @@ final class WSDSocket {
                     if (wsdSocketListener != null) wsdSocketListener.onGetPublicDataOfUser(data.getString("uuid"), this);
                     break;
                 }
-                case SocketActions.CREATE_JSON_FILE: {
-                    JSONObject data = jsonObject.getJSONObject("data");
-                    boolean result = jsonDBHandler.createJsonFile(data.getString("filename"), data.getJSONObject("data").toString());
-                    JSONObject response = new JSONObject();
-                    response.put("action", SocketActions.RETURN_CREATE_JSON_FILE);
-                    response.put("result", result);
-                    send(response.toString());
+                case PluginFiles.ACTION:
+                    if (pluginFiles == null) {
+                        pluginFiles = new PluginFiles(jsonDBHandler.pluginFilesDir);
+                        fileCleanup = context.executor().scheduleAtFixedRate(
+                                pluginFiles::reapIdleTransfers, 15, 15, TimeUnit.SECONDS);
+                    }
+                    send(pluginFiles.handle(jsonObject).toString());
                     break;
-                }
-                case SocketActions.READ_JSON_FILE: {
-                    String fileName = jsonObject.getJSONObject("data").getString("filename");
-                    JSONObject response = new JSONObject();
-                    response.put("action", SocketActions.RETURN_READ_JSON_FILE);
-                    response.put("data", jsonDBHandler.readJsonFile(fileName));
-                    send(response.toString());
+                case SocketActions.CREATE_JSON_FILE:
+                case SocketActions.READ_JSON_FILE:
+                    handleLegacyFile(action, jsonObject);
                     break;
-                }
                 default:
                     if (action.startsWith("db_action_")) jsonDBHandler.handleActions(action.substring("db_action_".length()), jsonObject.getJSONObject("data").toString());
                     break;
             }
         } catch (Exception ignored) { }
+    }
+
+    private void handleLegacyFile(String action, JSONObject request) throws Exception {
+        boolean create = SocketActions.CREATE_JSON_FILE.equals(action);
+        JSONObject response = new JSONObject().put("action", create
+                ? SocketActions.RETURN_CREATE_JSON_FILE : SocketActions.RETURN_READ_JSON_FILE);
+        if (request.has("requestId")) response.put("requestId", request.get("requestId"));
+        JSONObject data = request.optJSONObject("data");
+        String filename = data == null ? null : data.optString("filename", null);
+        if (create) {
+            Object value = data == null ? null : data.opt("data");
+            boolean saved = filename != null && (value instanceof JSONObject || value instanceof JSONArray)
+                    && jsonDBHandler.createJsonFile(filename, value.toString());
+            response.put("result", saved);
+        } else {
+            response.put("data", filename == null ? "{}" : jsonDBHandler.readJsonFile(filename));
+        }
+        send(response.toString());
     }
 
     private void handleSocketUser(JSONObject object, boolean add) throws Exception {
@@ -98,11 +119,17 @@ final class WSDSocket {
                 context.close();
                 return;
             }
+            String requestedUuid = data.optString("uuid", "");
+            JSONObject publicData = data.optJSONObject("public_data");
+            if (!requestedUuid.matches("[a-fA-F0-9]{8}(?:-[a-fA-F0-9]{4}){3}-[a-fA-F0-9]{12}")
+                    || publicData == null) {
+                context.close();
+                return;
+            }
             package_name = requestedPackage;
-            uuid = data.getString("uuid");
-            if (!uuid.matches("[a-fA-F0-9]{8}(?:-[a-fA-F0-9]{4}){3}-[a-fA-F0-9]{12}")) { context.close(); return; }
+            uuid = requestedUuid;
             jsonDBHandler.setPlugin_package(package_name);
-            if (wsdSocketListener != null) wsdSocketListener.onNewUser(new SocketUser(uuid, data.getJSONObject("public_data").toString(), package_name), this);
+            if (wsdSocketListener != null) wsdSocketListener.onNewUser(new SocketUser(uuid, publicData.toString(), package_name), this);
         } else if (wsdSocketListener != null) {
             wsdSocketListener.onUpdateUserData(data.getJSONObject("public_data").toString(), this);
         }

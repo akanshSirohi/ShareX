@@ -4,6 +4,10 @@
     <string name="ver">v3.0.1</string>
     <string name="private_selection_unavailable">Some files could not be prepared. Check available storage or choose files stored on this device.</string>
     <string name="private_selection_save_failed">Could not save the shared files list.</string>
+    <string name="incoming_share_preparing">Preparing shared files…</string>
+    <string name="incoming_share_no_files">ShareX needs a file attachment to start sharing.</string>
+    <string name="incoming_share_unreadable">ShareX could not read any of the shared files.</string>
+    <string name="incoming_share_network_needed">Files selected. Connect to Wi-Fi or enable a hotspot, then start sharing.</string>
     <string name="join_community">Join community</string>
     <string name="community_link_unavailable">No app can open the Telegram link.</string>
     <string name="sutitle">By Akansh Sirohi</string>
@@ -147,4 +151,17 @@
     <string name="plugin_store_empty">No plugins available</string>
     <string name="plugin_store_empty_summary">Refresh the Store to load plugins from GitHub.</string>
     <string name="plugin_store_refresh_failed">Could not refresh Store. Check your connection and try again.</string>
+    <string name="plugin_search">Search plugins</string>
+    <string name="plugin_search_close">Close search</string>
+    <string name="plugin_search_empty">No matching plugins</string>
+    <string name="plugin_details_install">Install</string>
+    <string name="plugin_details_installed">Installed</string>
+    <string name="plugin_details_byline">%1$s · %2$s</string>
+    <string name="plugin_details_gallery">Screenshots</string>
+    <string name="plugin_screenshot_position">%1$d of %2$d</string>
+    <string name="plugin_screenshot_close">Close screenshot viewer</string>
+    <string name="plugin_screenshot_error">Couldn’t load screenshot. Tap to retry.</string>
+    <string name="plugin_details_about">About this plugin</string>
+    <string name="plugin_development_open_settings">Open settings</string>
+    <string name="plugin_development_help">Start sharing in ShareX. In Settings under Plugins, enable Plugin development and use Share to copy the connection. On the same network, run npm run dev in your plugin project. Open the SDK bubble in the development page, then paste the connection.</string>
 </resources>
