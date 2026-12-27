@@ -6,6 +6,7 @@ import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
+import android.text.format.Formatter;
 import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -14,6 +15,7 @@ import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.appcompat.app.AlertDialog;
 import androidx.fragment.app.Fragment;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
@@ -21,6 +23,7 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.akansh.sharex.common.Constants;
 import com.akansh.sharex.R;
 import com.akansh.sharex.common.Utils;
+import com.akansh.sharex.server.PluginStorage;
 import com.akansh.sharex.server.ServerService;
 import com.akansh.plugins.InstalledPluginsAdapter;
 import com.akansh.plugins.common.Plugin;
@@ -33,6 +36,7 @@ import org.json.JSONObject;
 import java.io.BufferedReader;
 import java.io.File;
 import java.io.FileReader;
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.HashMap;
 
@@ -90,16 +94,29 @@ public class InstalledPlugins extends Fragment {
             }
 
             @Override
+            public void onPluginInfo(Plugin plugin) {
+                showPluginInfo(plugin);
+            }
+
+            @Override
             public void onUninstallPlugin(Plugin plugin) {
-                if(installedPluginsActionListener != null) {
-                    installedPluginsActionListener.onPluginUninstallStarted();
-                }
-                PluginsManager pluginsManager = new PluginsManager(activity, ctx, new Utils(ctx));
-                boolean res = pluginsManager.uninstallPlugin(plugin.getPlugin_uid());
-                if(res) {
-                    updatePluginsList();
-                }
-                if(installedPluginsActionListener != null) installedPluginsActionListener.onPluginUninstalled();
+                new AlertDialog.Builder(requireContext())
+                        .setTitle(R.string.plugin_uninstall_action)
+                        .setMessage(getString(R.string.plugin_uninstall_confirm, plugin.getPlugin_name()))
+                        .setNegativeButton(android.R.string.cancel, null)
+                        .setPositiveButton(R.string.plugin_uninstall_action, (dialog, which) -> {
+                            if (installedPluginsActionListener != null) {
+                                installedPluginsActionListener.onPluginUninstallStarted();
+                            }
+                            if (pluginsManager.uninstallPlugin(plugin.getPlugin_uid())) {
+                                updatePluginsList();
+                            } else {
+                                Toast.makeText(ctx, R.string.plugin_uninstall_failed, Toast.LENGTH_LONG).show();
+                            }
+                            if (installedPluginsActionListener != null) {
+                                installedPluginsActionListener.onPluginUninstalled();
+                            }
+                        }).show();
             }
 
             @Override
@@ -111,8 +128,28 @@ public class InstalledPlugins extends Fragment {
             }
 
             @Override
-            public void onPluginStatusChange(String uid, boolean status) {
-                pluginsDBHelper.changeStatus(uid, status);
+            public boolean onPluginStatusChange(Plugin plugin, boolean enabled) {
+                if (!pluginsDBHelper.changeStatus(plugin.getPlugin_uid(), enabled)) {
+                    Toast.makeText(ctx, R.string.plugin_setting_failed, Toast.LENGTH_LONG).show();
+                    return false;
+                }
+                plugin.setPlugin_enabled(enabled);
+                return true;
+            }
+
+            @Override
+            public void onPluginPermissionChange(Plugin plugin, boolean required) {
+                if (required) {
+                    setPermissionRequired(plugin, true);
+                    return;
+                }
+                new AlertDialog.Builder(requireContext())
+                        .setTitle(R.string.plugin_permission_disable_title)
+                        .setMessage(getString(R.string.plugin_permission_disable_message, plugin.getPlugin_name()))
+                        .setNegativeButton(android.R.string.cancel, null)
+                        .setPositiveButton(R.string.plugin_permission_disable_action,
+                                (dialog, which) -> setPermissionRequired(plugin, false))
+                        .show();
             }
 
             @Override
@@ -137,6 +174,75 @@ public class InstalledPlugins extends Fragment {
             viewHandler.postDelayed(checkUpdates, 3000);
         }
         return view;
+    }
+
+    private void setPermissionRequired(Plugin plugin, boolean required) {
+        if (pluginsDBHelper == null) return;
+        if (pluginsDBHelper.changePermissionRequired(plugin.getPlugin_uid(), required)) {
+            updatePluginsList();
+        } else {
+            Toast.makeText(ctx, R.string.plugin_setting_failed, Toast.LENGTH_LONG).show();
+        }
+    }
+
+    private void showPluginInfo(Plugin plugin) {
+        AlertDialog info = new AlertDialog.Builder(requireContext())
+                .setTitle(plugin.getPlugin_name())
+                .setMessage(infoMessage(plugin, ctx.getString(R.string.plugin_storage_loading)))
+                .setNeutralButton(R.string.plugin_storage_clear, null)
+                .setPositiveButton(android.R.string.ok, null)
+                .show();
+        info.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener(view ->
+                new AlertDialog.Builder(requireContext())
+                        .setTitle(R.string.plugin_storage_clear)
+                        .setMessage(getString(R.string.plugin_storage_confirm, plugin.getPlugin_name()))
+                        .setNegativeButton(android.R.string.cancel, null)
+                        .setPositiveButton(R.string.plugin_storage_clear, (dialog, which) ->
+                                refreshPluginStorage(plugin, info, true))
+                        .show());
+        refreshPluginStorage(plugin, info, false);
+    }
+
+    private String infoMessage(Plugin plugin, String storageStatus) {
+        return plugin.getPlugin_package_name() + "\n" + ctx.getString(R.string.plugin_card_metadata,
+                plugin.getPlugin_author(), plugin.getPlugin_version()) + "\n\n" + storageStatus;
+    }
+
+    private void refreshPluginStorage(Plugin plugin, AlertDialog info, boolean clear) {
+        info.getButton(AlertDialog.BUTTON_NEUTRAL).setEnabled(false);
+        if (clear) info.setMessage(infoMessage(plugin, ctx.getString(R.string.plugin_storage_clearing)));
+        new Thread(() -> {
+            boolean cleared = false;
+            if (clear) {
+                try {
+                    PluginStorage.clear(ctx, plugin.getPlugin_package_name());
+                    cleared = true;
+                } catch (IOException | IllegalArgumentException error) {
+                    Log.w(Constants.LOG_TAG, "Could not clear plugin storage", error);
+                }
+            }
+            long size;
+            try {
+                size = PluginStorage.sizeBytes(ctx, plugin.getPlugin_package_name());
+            } catch (IOException | IllegalArgumentException error) {
+                Log.w(Constants.LOG_TAG, "Could not measure plugin storage", error);
+                size = -1;
+            }
+            long bytes = size;
+            boolean success = cleared;
+            viewHandler.post(() -> {
+                if (!isAdded() || activity.isFinishing() || activity.isDestroyed()) return;
+                if (clear) {
+                    Toast.makeText(ctx, success ? R.string.plugin_storage_cleared : R.string.plugin_storage_failed,
+                            Toast.LENGTH_LONG).show();
+                }
+                if (!info.isShowing()) return;
+                String status = bytes < 0 ? ctx.getString(R.string.plugin_storage_unavailable)
+                        : ctx.getString(R.string.plugin_storage_size, Formatter.formatFileSize(ctx, bytes));
+                info.setMessage(infoMessage(plugin, status));
+                info.getButton(AlertDialog.BUTTON_NEUTRAL).setEnabled(bytes != 0);
+            });
+        }, "ShareX-PluginStorage").start();
     }
 
     private void ensureDependencies() {

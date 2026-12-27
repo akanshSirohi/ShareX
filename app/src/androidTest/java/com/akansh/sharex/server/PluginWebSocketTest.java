@@ -73,6 +73,49 @@ public class PluginWebSocketTest {
         return browser;
     }
 
+    @Test public void optionalPluginPermissionDoesNotAuthorizeOtherPackages() {
+        Context context = ApplicationProvider.getApplicationContext();
+        Utils utils = new Utils(context);
+        String previousUrl = utils.loadString(Constants.SERVER_URL);
+        String origin = "http://127.0.0.1:6060";
+        String open = "sharex.permission.test.open";
+        String guarded = "sharex.permission.test.guarded";
+        String openUid = java.util.UUID.randomUUID().toString();
+        String guardedUid = java.util.UUID.randomUUID().toString();
+        try (com.akansh.plugins.PluginsDBHelper db = new com.akansh.plugins.PluginsDBHelper(context)) {
+            try {
+                assertTrue(db.insertPlugin(new com.akansh.plugins.common.Plugin(openUid, "Open", open, "", "", "1", 1)));
+                assertTrue(db.insertPlugin(new com.akansh.plugins.common.Plugin(guardedUid, "Guarded", guarded, "", "", "1", 1)));
+                utils.saveString(Constants.SERVER_URL, origin);
+                WebRequestHandler handler = new WebRequestHandler(context, utils, new ServerUtils(context));
+                io.netty.handler.codec.http.HttpRequest request = new io.netty.handler.codec.http.DefaultHttpRequest(
+                        io.netty.handler.codec.http.HttpVersion.HTTP_1_1, io.netty.handler.codec.http.HttpMethod.GET, "/");
+                request.headers().set("Origin", origin);
+
+                assertFalse(handler.isPluginSocketAuthorized(request, open));
+                assertTrue(db.changePermissionRequired(openUid, false));
+                assertTrue(handler.isSocketAuthorized(request));
+                assertTrue(handler.isPluginSocketAuthorized(request, open));
+                assertFalse(handler.isPluginSocketAuthorized(request, guarded));
+                assertFalse(handler.isPluginSocketAuthorized(request, "sharex.unknown.plugin"));
+
+                request.headers().set("Origin", "http://example.org");
+                assertFalse(handler.isSocketAuthorized(request));
+                assertFalse(handler.isPluginSocketAuthorized(request, open));
+                request.headers().set("Origin", origin);
+                assertTrue(db.changeStatus(openUid, false));
+                assertFalse(handler.isPluginSocketAuthorized(request, open));
+                assertTrue(db.changeStatus(openUid, true));
+                assertTrue(db.changePermissionRequired(openUid, true));
+                assertFalse(handler.isPluginSocketAuthorized(request, open));
+            } finally {
+                utils.saveString(Constants.SERVER_URL, previousUrl);
+                db.deletePluginEntry(openUid);
+                db.deletePluginEntry(guardedUid);
+            }
+        }
+    }
+
     @Test public void realHandshakeMessagingStorageIsolationAndCredentialRevocation() throws Exception {
         Context context = ApplicationProvider.getApplicationContext();
         Utils utils = new Utils(context);

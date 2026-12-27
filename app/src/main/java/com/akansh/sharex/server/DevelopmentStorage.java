@@ -5,12 +5,9 @@ import android.content.Context;
 import java.io.File;
 import java.io.IOException;
 import java.nio.file.DirectoryStream;
-import java.nio.file.FileVisitResult;
 import java.nio.file.Files;
 import java.nio.file.LinkOption;
 import java.nio.file.Path;
-import java.nio.file.SimpleFileVisitor;
-import java.nio.file.attribute.BasicFileAttributes;
 
 /** Measures and clears the phone's development plugin data. */
 public final class DevelopmentStorage {
@@ -29,44 +26,26 @@ public final class DevelopmentStorage {
     }
 
     static long sizeBytes(File root) throws IOException {
-        SizeVisitor visitor = new SizeVisitor();
-        visitDevelopmentPackages(root.toPath(), visitor);
+        PluginStorage.SizeVisitor visitor = new PluginStorage.SizeVisitor();
+        visitDevelopmentPackages(root.toPath(), directory -> PluginStorage.visitPackage(directory, visitor));
         return visitor.bytes;
     }
 
     static void clear(File root) throws IOException {
-        visitDevelopmentPackages(root.toPath(), new SimpleFileVisitor<Path>() {
-            @Override public FileVisitResult visitFile(Path file, BasicFileAttributes attributes) throws IOException {
-                Files.delete(file);
-                return FileVisitResult.CONTINUE;
-            }
-
-            @Override public FileVisitResult postVisitDirectory(Path directory, IOException error) throws IOException {
-                if (error != null) throw error;
-                Files.delete(directory);
-                return FileVisitResult.CONTINUE;
-            }
-        });
+        visitDevelopmentPackages(root.toPath(), PluginStorage::clearPackage);
     }
 
-    private static void visitDevelopmentPackages(Path root, SimpleFileVisitor<Path> visitor) throws IOException {
+    private static void visitDevelopmentPackages(Path root, PackageAction action) throws IOException {
         if (Files.notExists(root, LinkOption.NOFOLLOW_LINKS)) return;
         if (!Files.isDirectory(root, LinkOption.NOFOLLOW_LINKS)) throw new IOException("Invalid plugin storage directory");
         try (DirectoryStream<Path> packages = Files.newDirectoryStream(root, "dev.*")) {
             for (Path directory : packages) {
-                if (Files.isDirectory(directory, LinkOption.NOFOLLOW_LINKS)) {
-                    Files.walkFileTree(directory, visitor);
-                }
+                if (Files.isDirectory(directory, LinkOption.NOFOLLOW_LINKS)) action.run(directory);
             }
         }
     }
 
-    private static final class SizeVisitor extends SimpleFileVisitor<Path> {
-        private long bytes;
-
-        @Override public FileVisitResult visitFile(Path file, BasicFileAttributes attributes) {
-            if (attributes.isRegularFile()) bytes += attributes.size();
-            return FileVisitResult.CONTINUE;
-        }
+    private interface PackageAction {
+        void run(Path directory) throws IOException;
     }
 }

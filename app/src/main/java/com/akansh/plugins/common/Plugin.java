@@ -1,6 +1,12 @@
 package com.akansh.plugins.common;
 
 public class Plugin {
+    private boolean permissionRequired = true;
+
+    public boolean isPermissionRequired() { return permissionRequired; }
+
+    public void setPermissionRequired(boolean required) { permissionRequired = required; }
+
     private final String plugin_uid;
     private final String plugin_name;
     private final String plugin_package_name;

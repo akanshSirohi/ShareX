@@ -39,31 +39,13 @@
             app:srcCompat="@drawable/ic_plugins_search"
             app:tint="@color/txt_color_secondary" />
         <androidx.appcompat.widget.AppCompatImageButton
-            android:id="@+id/plugins_refresh"
+            android:id="@+id/plugins_more"
             android:layout_width="48dp"
             android:layout_height="48dp"
             android:background="?attr/selectableItemBackgroundBorderless"
-            android:contentDescription="@string/plugin_store_refresh"
+            android:contentDescription="@string/plugins_more_options"
             android:padding="12dp"
-            app:srcCompat="@drawable/ic_plugins_refresh"
-            app:tint="@color/txt_color_secondary" />
-        <androidx.appcompat.widget.AppCompatImageButton
-            android:id="@+id/plugins_install_zip"
-            android:layout_width="48dp"
-            android:layout_height="48dp"
-            android:background="?attr/selectableItemBackgroundBorderless"
-            android:contentDescription="@string/plugin_zip_install"
-            android:padding="12dp"
-            app:srcCompat="@drawable/ic_install"
-            app:tint="@color/txt_color_secondary" />
-        <androidx.appcompat.widget.AppCompatImageButton
-            android:id="@+id/plugins_info"
-            android:layout_width="48dp"
-            android:layout_height="48dp"
-            android:background="?attr/selectableItemBackgroundBorderless"
-            android:contentDescription="@string/plugin_development_settings"
-            android:padding="12dp"
-            app:srcCompat="@drawable/ic_plugins_info"
+            app:srcCompat="@drawable/ic_plugins_more"
             app:tint="@color/txt_color_secondary" />
     </LinearLayout>
 
