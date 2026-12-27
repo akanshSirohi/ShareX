@@ -32,7 +32,6 @@ import java.util.regex.Pattern;
 final class PluginFiles implements Closeable {
     static final String ACTION = "plugin_file";
     static final int CHUNK_BYTES = 256 * 1024;
-    static final long MAX_FILE_BYTES = 64L * 1024 * 1024;
     private static final int MAX_TRANSFERS = 8;
     private static final int PAGE_SIZE = 128;
     private static final int MAX_HEADER_BYTES = 4096;
@@ -111,7 +110,7 @@ final class PluginFiles implements Closeable {
         String mimeType = requiredString(data, "mimeType");
         if (!mimeType.matches("[ -~]{1,255}")) throw new IllegalArgumentException("Invalid MIME type");
         long size = requiredInteger(data, "size");
-        if (size < 0 || size > MAX_FILE_BYTES) throw new IllegalArgumentException("File exceeds the 64 MiB limit");
+        if (size < 0) throw new IllegalArgumentException("File size must be nonnegative");
         long createdAt = clock.getAsLong();
         Long expiresAt = data.isNull("expiresAt") ? null : requiredInteger(data, "expiresAt");
         if (expiresAt != null && expiresAt <= createdAt) {
@@ -190,9 +189,6 @@ final class PluginFiles implements Closeable {
                 input.close();
                 Files.deleteIfExists(path);
                 throw new FileOperationException("NOT_FOUND", "File has expired");
-            }
-            if (metadata.getLong("size") > MAX_FILE_BYTES) {
-                throw new FileOperationException("FILE_TOO_LARGE", "File exceeds the 64 MiB read limit");
             }
             transfers.put(token, new Transfer(input, metadata, null));
             return metadata;

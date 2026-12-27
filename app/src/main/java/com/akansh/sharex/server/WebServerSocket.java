@@ -27,9 +27,11 @@ import io.netty.handler.codec.http.HttpServerCodec;
 import io.netty.handler.codec.http.FullHttpRequest;
 import io.netty.handler.codec.http.websocketx.TextWebSocketFrame;
 import io.netty.handler.codec.http.websocketx.WebSocketFrame;
+import io.netty.handler.codec.http.websocketx.WebSocketFrameAggregator;
 import io.netty.handler.codec.http.websocketx.WebSocketServerProtocolHandler;
 
 public final class WebServerSocket {
+    private static final int MAX_MESSAGE_BYTES = 10 * 1024 * 1024;
     private final int port;
     private final Context appContext;
     private final java.util.function.Predicate<io.netty.handler.codec.http.HttpRequest> authorization;
@@ -85,7 +87,8 @@ public final class WebServerSocket {
                             socket.pipeline().addLast(new WebSocketServerProtocolHandler(
                                     io.netty.handler.codec.http.websocketx.WebSocketServerProtocolConfig.newBuilder()
                                             .websocketPath("/").checkStartsWith(true).allowExtensions(true)
-                                            .maxFramePayloadLength(10 * 1024 * 1024).build()));
+                                            .maxFramePayloadLength(MAX_MESSAGE_BYTES).build()));
+                            socket.pipeline().addLast(new WebSocketFrameAggregator(MAX_MESSAGE_BYTES));
                             socket.pipeline().addLast(new WebSocketHandler());
                         }
                     }).bind(new InetSocketAddress(port)).sync().channel();

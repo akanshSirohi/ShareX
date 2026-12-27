@@ -133,7 +133,27 @@ public class PluginFilesTest {
             assertError("INVALID_ARGUMENT", peer, "delete_json", new JSONObject().put("filename", "../internal"));
             assertError("INVALID_ARGUMENT", peer, "upload_begin", uploadData("../escape.zip", 0, null));
             assertError("INVALID_ARGUMENT", peer, "upload_begin",
-                    uploadData("large.zip", PluginFiles.MAX_FILE_BYTES + 1, null));
+                    uploadData("negative.zip", -1, null));
+        }
+    }
+
+    @Test public void transfersFilesAbove64MiB() throws Exception {
+        byte[] buffer = new byte[PluginFiles.CHUNK_BYTES];
+        Arrays.fill(buffer, (byte) 42);
+        int chunks = 257;
+        long size = (long) chunks * buffer.length;
+        try (PluginFiles files = new PluginFiles(temporary.newFolder(), now::get)) {
+            okValue(files, "upload_begin", uploadData("model.onnx", size, null), "upload");
+            for (int index = 0; index < chunks; index++) chunk(files, "upload", buffer);
+            JSONObject uploaded = ok(files, "upload_commit", transfer("upload"), unique());
+            JSONObject opened = ok(files, "read_begin", id(uploaded.getString("id")), "download");
+            assertEquals(size, opened.getLong("size"));
+            String expected = Base64.getEncoder().encodeToString(buffer);
+            for (int index = 0; index < chunks; index++) {
+                JSONObject downloaded = ok(files, "read_chunk", transfer("download"), unique());
+                assertEquals(expected, downloaded.getString("chunk"));
+                assertEquals(index == chunks - 1, downloaded.getBoolean("done"));
+            }
         }
     }
 
