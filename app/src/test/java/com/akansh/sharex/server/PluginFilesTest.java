@@ -137,6 +137,32 @@ public class PluginFilesTest {
         }
     }
 
+    @Test public void clearingInstalledStorageCancelsOnlyItsTransfers() throws Exception {
+        File root = temporary.newFolder();
+        File installed = new File(root, "sample.plugin");
+        File development = new File(root, "dev.sample.plugin");
+        try (PluginFiles files = new PluginFiles(installed, now::get);
+             PluginFiles peer = new PluginFiles(installed, now::get);
+             PluginFiles dev = new PluginFiles(development, now::get)) {
+            String id = upload(files, "saved.txt", new byte[]{1}, null).getString("id");
+            Files.write(new File(installed, "notes.json").toPath(), new byte[]{2});
+            ok(peer, "read_begin", id(id), "download");
+            okValue(files, "upload_begin", uploadData("partial.txt", 1, null), "upload");
+            okValue(dev, "upload_begin", uploadData("development.txt", 1, null), "development");
+            chunk(dev, "development", new byte[]{3});
+
+            PluginStorage.clear(root, "sample.plugin");
+
+            assertFalse(installed.exists());
+            assertError("TRANSFER_NOT_FOUND", files, "upload_commit", transfer("upload"));
+            assertError("TRANSFER_NOT_FOUND", peer, "read_chunk", transfer("download"));
+            assertThrows(IllegalArgumentException.class, () -> PluginStorage.clear(root, "dev.sample.plugin"));
+            assertEquals("development.txt", ok(dev, "upload_commit", transfer("development"), unique())
+                    .getString("filename"));
+            assertEquals("fresh.txt", upload(files, "fresh.txt", new byte[]{4}, null).getString("filename"));
+        }
+    }
+
     @Test public void transfersFilesAbove64MiB() throws Exception {
         byte[] buffer = new byte[PluginFiles.CHUNK_BYTES];
         Arrays.fill(buffer, (byte) 42);

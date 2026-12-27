@@ -17,6 +17,7 @@ import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.nio.file.attribute.BasicFileAttributes;
 import java.util.Base64;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Iterator;
@@ -24,6 +25,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.UUID;
+import java.util.WeakHashMap;
 import java.util.concurrent.TimeUnit;
 import java.util.function.LongSupplier;
 import java.util.regex.Pattern;
@@ -43,6 +45,7 @@ final class PluginFiles implements Closeable {
 
     // Guarded by the same lock used for legacy writes and development storage clearing.
     private static final Set<Path> ACTIVE_STAGES = new HashSet<>();
+    private static final Set<PluginFiles> OPEN_STORES = Collections.newSetFromMap(new WeakHashMap<>());
 
     private final Path directory;
     private final File legacyDirectory;
@@ -57,6 +60,9 @@ final class PluginFiles implements Closeable {
         directory = pluginDirectory.toPath().resolve("files");
         legacyDirectory = new File(pluginDirectory, "json_files");
         this.clock = clock;
+        synchronized (JsonDBHandler.STORAGE_LOCK) {
+            OPEN_STORES.add(this);
+        }
     }
 
     JSONObject handle(JSONObject request) throws JSONException {
@@ -406,9 +412,23 @@ final class PluginFiles implements Closeable {
 
     @Override public void close() {
         synchronized (JsonDBHandler.STORAGE_LOCK) {
-            for (Transfer transfer : transfers.values()) discard(transfer);
-            transfers.clear();
+            OPEN_STORES.remove(this);
+            discardTransfers();
         }
+    }
+
+    static void cancelTransfers(Path pluginDirectory) {
+        synchronized (JsonDBHandler.STORAGE_LOCK) {
+            Path files = pluginDirectory.resolve("files");
+            for (PluginFiles store : OPEN_STORES) {
+                if (files.equals(store.directory)) store.discardTransfers();
+            }
+        }
+    }
+
+    private void discardTransfers() {
+        for (Transfer transfer : transfers.values()) discard(transfer);
+        transfers.clear();
     }
 
     private static void discard(Transfer transfer) {

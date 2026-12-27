@@ -22,7 +22,8 @@ public class PluginsDBHelper extends SQLiteOpenHelper {
     public static final String VERSION = "VERSION";
     public static final String VERSION_CODE = "VERSION_CODE";
     public static final String ENABLED = "ENABLED";
-    private static final int DATABASE_VERSION = 1;
+    private static final String PERMISSION_REQUIRED = "PERMISSION_REQUIRED";
+    private static final int DATABASE_VERSION = 2;
 
     public PluginsDBHelper(Context context) {
         super(context,DATABASE_NAME,null,DATABASE_VERSION);
@@ -40,7 +41,8 @@ public class PluginsDBHelper extends SQLiteOpenHelper {
                 "AUTHOR TEXT NOT NULL," +
                 "VERSION TEXT NOT NULL," +
                 "VERSION_CODE INT NOT NULL," +
-                "ENABLED INT NOT NULL DEFAULT 1" +
+                "ENABLED INT NOT NULL DEFAULT 1," +
+                "PERMISSION_REQUIRED INT NOT NULL DEFAULT 1" +
             ")",TABLE_NAME)
         );
     }
@@ -105,7 +107,7 @@ public class PluginsDBHelper extends SQLiteOpenHelper {
         ContentValues contentValues = new ContentValues();
         contentValues.put(ENABLED, val);
         int result = db.update(TABLE_NAME, contentValues, "UID=?", new String[] { uid });
-        return result != -1;
+        return result == 1;
     }
 
     public boolean getStatus(String uid) {
@@ -124,20 +126,23 @@ public class PluginsDBHelper extends SQLiteOpenHelper {
 
     @Override
     public void onUpgrade(SQLiteDatabase db, int oldVersion, int newVersion) {
-        db.execSQL("DROP TABLE IF EXISTS "+TABLE_NAME);
-        db.execSQL(String.format(
-            "CREATE TABLE IF NOT EXISTS %s (" +
-                "ID INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL," +
-                "UID TEXT NOT NULL," +
-                "NAME TEXT NOT NULL," +
-                "PACKAGE_NAME TEXT NOT NULL," +
-                "DESCRIPTION TEXT NOT NULL," +
-                "AUTHOR TEXT NOT NULL," +
-                "VERSION TEXT NOT NULL," +
-                "VERSION_CODE INT NOT NULL," +
-                "ENABLED INT NOT NULL DEFAULT 1" +
-            ")",TABLE_NAME)
-        );
+        if (oldVersion < 2) {
+            db.execSQL("ALTER TABLE " + TABLE_NAME + " ADD COLUMN " + PERMISSION_REQUIRED
+                    + " INTEGER NOT NULL DEFAULT 1");
+        }
+    }
+
+    public boolean changePermissionRequired(String uid, boolean required) {
+        ContentValues values = new ContentValues();
+        values.put(PERMISSION_REQUIRED, required ? 1 : 0);
+        return getWritableDatabase().update(TABLE_NAME, values, "UID=?", new String[]{uid}) == 1;
+    }
+
+    public boolean hasPluginWithoutRequiredPermission() {
+        try (Cursor cursor = getReadableDatabase().rawQuery("SELECT 1 FROM " + TABLE_NAME
+                + " WHERE " + ENABLED + "=1 AND " + PERMISSION_REQUIRED + "=0 LIMIT 1", null)) {
+            return cursor.moveToFirst();
+        }
     }
 
     @SuppressLint("Range")
@@ -155,8 +160,10 @@ public class PluginsDBHelper extends SQLiteOpenHelper {
                     cursor.getInt(cursor.getColumnIndex(VERSION_CODE))
             );
             plugin.setPlugin_enabled(cursor.getInt(cursor.getColumnIndex(ENABLED)) == 1);
+            plugin.setPermissionRequired(cursor.getInt(cursor.getColumnIndexOrThrow(PERMISSION_REQUIRED)) == 1);
             installedPluginsList.add(plugin);
         }
+        cursor.close();
         return installedPluginsList;
     }
 

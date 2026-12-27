@@ -181,10 +181,10 @@ public class ServerUtils {
         return null;
     }
 
-    public Plugin getEnabledPluginByPackage(String packageName) {
+    public Plugin getInstalledPluginByPackage(String packageName) {
         try (PluginsDBHelper database = new PluginsDBHelper(ctx)) {
             for (Plugin plugin : database.getInstalledPlugins()) {
-                if (packageName.equals(plugin.getPlugin_package_name()) && plugin.isPlugin_enabled()) return plugin;
+                if (packageName.equals(plugin.getPlugin_package_name())) return plugin;
             }
         }
         return null;

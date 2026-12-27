@@ -76,22 +76,9 @@ public class PluginsActivity extends AppCompatActivity {
         setContentView(R.layout.activity_plugins);
         EdgeToEdge.apply(this, findViewById(R.id.plugins_root));
         findViewById(R.id.plugins_back).setOnClickListener(view -> finish());
-        findViewById(R.id.plugins_install_zip).setOnClickListener(view ->
-                zipPicker.launch(new String[]{"application/zip", "application/x-zip-compressed", "application/octet-stream"}));
-        findViewById(R.id.plugins_info).setOnClickListener(view -> new androidx.appcompat.app.AlertDialog.Builder(this)
-                .setTitle(R.string.plugin_development_settings)
-                .setMessage(R.string.plugin_development_help)
-                .setNegativeButton(android.R.string.cancel, null)
-                .setPositiveButton(R.string.plugin_development_open_settings, (dialog, which) -> startActivity(
-                new android.content.Intent(this, com.akansh.sharex.ui.MainActivity.class)
-                        .addFlags(android.content.Intent.FLAG_ACTIVITY_CLEAR_TOP | android.content.Intent.FLAG_ACTIVITY_SINGLE_TOP)
-                        .putExtra("open_settings", true))).show());
         tabLayout = findViewById(R.id.tabLayout);
         viewPager = findViewById(R.id.viewPager);
-        findViewById(R.id.plugins_refresh).setOnClickListener(view -> {
-            if (viewPager.getCurrentItem() != 1) viewPager.setCurrentItem(1, false);
-            else refreshCatalog();
-        });
+        findViewById(R.id.plugins_more).setOnClickListener(this::showOptions);
         // Setup Plugins
         Utils utils = new Utils(this);
         pluginsManager = new PluginsManager(this, this, utils);
@@ -186,16 +173,40 @@ public class PluginsActivity extends AppCompatActivity {
         viewPager.setCurrentItem(1, false);
     }
 
+    private void showOptions(View anchor) {
+        androidx.appcompat.widget.PopupMenu options = new androidx.appcompat.widget.PopupMenu(this, anchor);
+        options.getMenu().add(R.string.plugin_store_refresh).setEnabled(!catalogFetchInProgress)
+                .setOnMenuItemClickListener(item -> {
+                    if (viewPager.getCurrentItem() != 1) openStore();
+                    else refreshCatalog();
+                    return true;
+                });
+        options.getMenu().add(R.string.plugin_zip_install).setOnMenuItemClickListener(item -> {
+            zipPicker.launch(new String[]{"application/zip", "application/x-zip-compressed", "application/octet-stream"});
+            return true;
+        });
+        options.getMenu().add(R.string.plugin_development_settings).setOnMenuItemClickListener(item -> {
+            new androidx.appcompat.app.AlertDialog.Builder(this)
+                    .setTitle(R.string.plugin_development_settings)
+                    .setMessage(R.string.plugin_development_help)
+                    .setNegativeButton(android.R.string.cancel, null)
+                    .setPositiveButton(R.string.plugin_development_open_settings, (dialog, which) -> startActivity(
+                            new android.content.Intent(this, com.akansh.sharex.ui.MainActivity.class)
+                                    .addFlags(android.content.Intent.FLAG_ACTIVITY_CLEAR_TOP | android.content.Intent.FLAG_ACTIVITY_SINGLE_TOP)
+                                    .putExtra("open_settings", true))).show();
+            return true;
+        });
+        options.show();
+    }
+
     private void refreshCatalog() {
         if (catalogFetchInProgress || isFinishing() || isDestroyed()) return;
         catalogFetchInProgress = true;
         findViewById(R.id.plugins_catalog_progress).setVisibility(View.VISIBLE);
-        findViewById(R.id.plugins_refresh).setEnabled(false);
         pluginsManager.fetchPluginAppsFile(true, success -> {
             catalogFetchInProgress = false;
             if (isFinishing() || isDestroyed()) return;
             findViewById(R.id.plugins_catalog_progress).setVisibility(View.INVISIBLE);
-            findViewById(R.id.plugins_refresh).setEnabled(true);
             activePluginsStore().updatePluginStore();
             activeInstalledPlugins().checkPluginsUpdates();
             if (!success) Toast.makeText(this, R.string.plugin_store_refresh_failed, Toast.LENGTH_LONG).show();

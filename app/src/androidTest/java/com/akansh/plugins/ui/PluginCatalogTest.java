@@ -79,6 +79,50 @@ public class PluginCatalogTest {
         }
     }
 
+    @Test
+    public void installedCardPermissionAndStorageControls() throws Exception {
+        android.content.Context context = androidx.test.core.app.ApplicationProvider.getApplicationContext();
+        String packageName = "sharex.card.instrumentation";
+        String uid = java.util.UUID.randomUUID().toString();
+        File data = new File(context.getDataDir(), "plugins/plugin_files/" + packageName + "/notes.json");
+        assertTrue(data.getParentFile().isDirectory() || data.getParentFile().mkdirs());
+        Files.write(data.toPath(), "test data".getBytes(StandardCharsets.UTF_8));
+        try (com.akansh.plugins.PluginsDBHelper db = new com.akansh.plugins.PluginsDBHelper(context)) {
+            try {
+                assertTrue(db.insertPlugin(new Plugin(uid, "Card Test Plugin", packageName, "Sample plugin",
+                        "ShareX", "1.0", 1)));
+                try (ActivityScenario<PluginsActivity> scenario = ActivityScenario.launch(PluginsActivity.class)) {
+                    onView(withId(R.id.plugins_more)).perform(click());
+                    onView(withText(R.string.plugin_zip_install)).check(
+                            androidx.test.espresso.assertion.ViewAssertions.matches(isDisplayed()));
+                    androidx.test.espresso.Espresso.pressBack();
+
+                    var cardMenu = allOf(withId(R.id.plugin_more), hasSibling(withText("Card Test Plugin")));
+                    onView(cardMenu).perform(click());
+                    onView(withText(R.string.plugin_require_permission)).perform(click());
+                    onView(withText(R.string.plugin_permission_disable_action)).perform(click());
+                    scenario.recreate();
+                    onView(cardMenu).perform(click());
+                    assertFalse(db.getInstalledPlugins().stream()
+                            .filter(plugin -> uid.equals(plugin.getPlugin_uid())).findFirst().orElseThrow()
+                            .isPermissionRequired());
+                    onView(withText(R.string.plugin_card_info)).perform(click());
+                    onView(withText(R.string.plugin_storage_clear)).perform(click());
+                    onView(allOf(withId(android.R.id.button1), withText(R.string.plugin_storage_clear))).perform(click());
+                    long deadline = android.os.SystemClock.uptimeMillis() + 5000;
+                    while (data.exists() && android.os.SystemClock.uptimeMillis() < deadline) {
+                        android.os.SystemClock.sleep(40);
+                    }
+                    assertFalse(data.exists());
+                    assertEquals(uid, db.getPluginUIDByPackageName(packageName));
+                }
+            } finally {
+                db.deletePluginEntry(uid);
+                com.akansh.sharex.server.PluginStorage.clear(context, packageName);
+            }
+        }
+    }
+
     private static final String CATALOG = "[{\"name\":\"Test Plugin\","
             + "\"package\":\"sharex.test.plugin\",\"description\":\"Test\","
             + "\"author\":\"Test\",\"version\":\"v3.0.0\",\"versionCode\":3}]";

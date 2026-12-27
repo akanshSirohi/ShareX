@@ -473,7 +473,8 @@ final class WebRequestHandler {
         String path = pathOf(request);
         if (path.startsWith("/SharexApp/")) {
             com.akansh.plugins.common.Plugin plugin = pluginForPath(path);
-            return plugin != null && pluginAccess.isGranted(browserId(request), plugin.getPlugin_package_name());
+            return plugin != null && (!plugin.isPermissionRequired()
+                    || pluginAccess.isGranted(browserId(request), plugin.getPlugin_package_name()));
         }
         return isAuthorized(request);
     }
@@ -516,9 +517,11 @@ final class WebRequestHandler {
         List<String> requestedPackages = params.get("package");
         String packageName = requestedPackages == null || requestedPackages.size() != 1 ? null : requestedPackages.get(0);
         if (packageName == null || !packageName.matches("[A-Za-z0-9_]+(?:\\.[A-Za-z0-9_]+)*")) return pluginStateJson(400, "denied");
-        com.akansh.plugins.common.Plugin plugin = serverUtils.getEnabledPluginByPackage(packageName);
+        com.akansh.plugins.common.Plugin plugin = serverUtils.getInstalledPluginByPackage(packageName);
         String device = browserId(request);
-        if (plugin == null || device.isEmpty()) return pluginStateJson(403, "denied");
+        if (plugin == null || !plugin.isPlugin_enabled()) return pluginStateJson(403, "denied");
+        if (!plugin.isPermissionRequired()) return pluginStateJson(200, "granted");
+        if (device.isEmpty()) return pluginStateJson(403, "denied");
         String state = pluginAccess.state(device, packageName);
         if (state == null && pluginAccess.markPending(device, packageName)) {
             Intent approval = new Intent(Constants.BROADCAST_SERVICE_TO_ACTIVITY);
@@ -584,12 +587,23 @@ final class WebRequestHandler {
         String origin = request.headers().get("Origin");
         // Browser WebSockets use the HTTP portal's origin, not the socket port.
         if (origin != null && !origin.equals(utils.loadString(Constants.SERVER_URL))) return false;
-        return (approved(request, false) && passwordAuthenticated(request)) || pluginAccess.hasAnyGrant(browserId(request));
+        if ((approved(request, false) && passwordAuthenticated(request)) || pluginAccess.hasAnyGrant(browserId(request))) {
+            return true;
+        }
+        // The first socket message identifies the plugin. Check its policy before handling that message.
+        if (origin == null) return false;
+        try (com.akansh.plugins.PluginsDBHelper database = new com.akansh.plugins.PluginsDBHelper(context)) {
+            return database.hasPluginWithoutRequiredPermission();
+        }
     }
     boolean isPluginSocketAuthorized(HttpRequest request, String packageName) {
         if (packageName == null || !packageName.matches("[A-Za-z0-9_]+(?:\\.[A-Za-z0-9_]+)*")) return false;
-        com.akansh.plugins.common.Plugin plugin = serverUtils.getEnabledPluginByPackage(packageName);
-        if (plugin != null) return "granted".equals(pluginAccess.state(browserId(request), packageName));
+        com.akansh.plugins.common.Plugin plugin = serverUtils.getInstalledPluginByPackage(packageName);
+        if (plugin != null) {
+            return plugin.isPlugin_enabled() && (pluginAccess.isGranted(browserId(request), packageName)
+                    || (!plugin.isPermissionRequired()
+                    && utils.loadString(Constants.SERVER_URL).equals(request.headers().get("Origin"))));
+        }
         return isAuthorized(request);
     }
     private boolean passwordAuthenticated(HttpRequest request) {
