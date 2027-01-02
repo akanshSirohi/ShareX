@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="intro_title_1">Tiedostosi millä tahansa laitteella</string>
+    <string name="intro_title_2">Jaa lähiverkon kautta</string>
+    <string name="intro_title_3">Valitse, mitä jaat</string>
+    <string name="intro_title_4">Tarvitset vain selaimen</string>
+    <string name="intro_title_5">Määritä ShareX ennen aloittamista</string>
+    <string name="intro_title_6">Valmiina jakamaan</string>
+    <string name="intro_description_1">ShareX:llä jaat tiedostoja helposti ja nopeasti lähiverkossa.</string>
+    <string name="intro_description_2">Yhdistä molemmat laitteet samaan Wi-Fi-verkkoon tai käytä puhelimen yhteyspistettä.</string>
+    <string name="intro_description_3">Jaa kansio, tallennustilan juuri tai vain valitsemasi tiedostot.</string>
+    <string name="intro_description_4">Selaa tiedostoja, esikatsele mediaa ja siirrä tiedostoja laitteiden välillä.</string>
+    <string name="intro_description_5">ShareX pyytää käyttöoikeutta, kun toiminto tarvitsee sitä.</string>
+    <string name="intro_description_6">Valitse kansio, aloita jakaminen ja avaa sivu toisella laitteella.</string>
+    <string name="intro_details_1">Tiedostot siirtyvät suoraan puhelimen ja lähellä olevan selaimen välillä ilman pilvitallennusta.\n\nEt tarvitse tiliä. Toimii Windowsilla, Macilla, Linuxilla ja muilla puhelimilla.</string>
+    <string name="intro_details_2">Aloita jakoistunto napauttamalla ShareX:ssä Aloita jakaminen.\n\nSkannaa QR-koodi tai kirjoita jako-osoite toisen laitteen selaimeen.</string>
+    <string name="intro_details_3">Valitse asetuksista Jaettu kansio ja määritä kansio tai tallennustilan juuri.\n\nYksityisessä tilassa selain näkee vain erikseen jakamasi tiedostot.</string>
+    <string name="intro_details_4">Esikatsele kuvia, ääni- ja videotiedostoja sekä tuettuja asiakirjoja ennen lataamista.\n\nValitse selaimen teema sovelluksessa. Vaihda vaalean ja tumman tilan välillä verkkosivulla.</string>
+    <string name="intro_details_5">Salli tiedostojen käyttö, jotta ShareX voi selata valitsemiasi kansioita.\n\nHyväksy uudet selaimet puhelimessa. Muista vain luotettavat laitteet.</string>
+    <string name="intro_details_6">Pidä molemmat laitteet samassa lähiverkossa jakamisen ajan.\n\nLopeta istunto napauttamalla Pysäytä.</string>
+    <string name="intro_next">Seuraava</string>
+    <string name="intro_back">Takaisin</string>
+    <string name="intro_start">Aloita</string>
+    <string name="intro_progress">%1$d / %2$d</string>
+    <string name="shared_folder_choose">Valitse kansio</string>
+    <string name="shared_folder_reset">Tallennustilan juuri</string>
+    <string name="shared_root_title">Jaa tallennustilan juuri</string>
+    <string name="shared_root_hint">Valitse jaettava tallennustilan juuri. Androidin kansionvalitsin ei voi valita juurikansiota.</string>
+    <string name="theme_picker_title">Jakosivun teema</string>
+    <string name="theme_picker_hint">Valitse, miltä sivu näyttää selaimessa. Kaikki teemat tukevat vaaleaa ja tummaa tilaa.</string>
+    <string name="theme_picker_apply">Käytä teemaa</string>
+</resources>

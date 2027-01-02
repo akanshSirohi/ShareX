@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="permissions_title">ज़रूरी अनुमतियाँ</string>
+    <string name="permissions_setup_title">शेयरिंग के लिए तैयार हों</string>
+    <string name="permissions_summary">स्टोरेज, बैकग्राउंड में चलने, सूचनाओं और कैमरे की अनुमतियाँ यहाँ या Android की ऐप सेटिंग में प्रबंधित करें।</string>
+    <string name="permissions_setup_summary">फ़ाइलें शेयर करने के लिए स्टोरेज का एक्सेस चाहिए। ऐप से बाहर जाने या स्क्रीन बंद होने पर शेयरिंग जारी रखने के लिए बैकग्राउंड में चलने की अनुमति दें। बाद में सेटिंग → ज़रूरी अनुमतियाँ से इसे बदल सकते हैं। Android अनुमति तभी माँगता है जब आप बटन पर टैप करते हैं।</string>
+    <string name="permissions_storage_title">1. स्टोरेज का एक्सेस</string>
+    <string name="permissions_storage_reason">ShareX को शेयर किए गए फ़ोल्डर देखने, फ़ाइलें डाउनलोड करने और अपलोड सेव करने के लिए स्टोरेज का एक्सेस चाहिए। Android 11 और उसके बाद के वर्शन में अगली स्क्रीन पर सभी फ़ाइलें प्रबंधित करने की अनुमति दें। इसे बाद में सेटिंग → ज़रूरी अनुमतियाँ में बदल सकते हैं।</string>
+    <string name="permissions_background_title">2. बैकग्राउंड में चलना</string>
+    <string name="permissions_background_reason">ऐप से बाहर जाने या स्क्रीन बंद होने पर शेयरिंग जारी रखने के लिए ShareX को बैकग्राउंड में चलने दें। कुछ फ़ोन में ऐप सेटिंग से बैटरी की पाबंदी हटाना या अपने आप शुरू होने का विकल्प चालू करना भी ज़रूरी है। इसे बाद में सेटिंग → ज़रूरी अनुमतियाँ में बदल सकते हैं।</string>
+    <string name="permissions_notifications_title">शेयरिंग चालू होने की सूचना</string>
+    <string name="permissions_notifications_reason">शेयरिंग की स्थिति देखने और सूचना से ऐप खोलने या शेयरिंग रोकने के लिए सूचनाओं की अनुमति दें। इसे बाद में सेटिंग → ज़रूरी अनुमतियाँ में बदल सकते हैं।</string>
+    <string name="permissions_notifications_action">सूचनाओं की अनुमति दें</string>
+    <string name="permissions_camera_title">कैमरा · ज़रूरी नहीं</string>
+    <string name="permissions_camera_reason">कैमरा सिर्फ़ ShareX कनेक्शन के QR कोड को स्कैन करने के लिए इस्तेमाल होता है। फ़ाइलें शेयर करने के लिए कैमरे की अनुमति ज़रूरी नहीं है।</string>
+    <string name="permissions_granted">अनुमति है</string>
+    <string name="permissions_missing">अनुमति नहीं है</string>
+    <string name="permissions_storage_action">स्टोरेज की अनुमति दें</string>
+    <string name="permissions_background_action">बैकग्राउंड में चलने की अनुमति दें</string>
+    <string name="permissions_camera_action">कैमरे की अनुमति दें</string>
+    <string name="permissions_app_settings">ऐप सेटिंग खोलें</string>
+    <string name="permissions_continue">जारी रखें</string>
+    <string name="permissions_later">बाद में सेट करें</string>
+    <string name="permissions_done">हो गया</string>
+    <string name="permissions_storage_needed">फ़ाइलें शेयर करने से पहले स्टोरेज की अनुमति दें।</string>
+    <string name="permissions_settings_unavailable">Android की सेटिंग नहीं खुल सकी। फ़ोन की ऐप सेटिंग में ShareX खोलें।</string>
+</resources>

@@ -1,5 +1,6 @@
 "use client";
 
+import { useI18n } from "@/lib/i18n-provider";
 import { useEffect, useRef, useState } from "react";
 import { Maximize, Minus, Plus, RotateCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -9,6 +10,7 @@ const initial = { zoom: 1, x: 0, y: 0, rotation: 0 };
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 
 export function ImageViewer({ item, source, onReady, onError }) {
+  const { t } = useI18n();
   const viewport = useRef(null);
   const pointers = useRef(new Map());
   const current = useRef(initial);
@@ -71,13 +73,13 @@ export function ImageViewer({ item, source, onReady, onError }) {
     }
   }
 
-  return <div className="flex h-full min-h-0 w-full flex-col overflow-hidden rounded-md border bg-background" aria-label="Image viewer">
-    <div role="toolbar" aria-label="Image controls" className="flex shrink-0 items-center justify-center gap-2 border-b p-2">
-      <Button variant="ghost" size="icon-sm" aria-label="Zoom out" disabled={!natural.width || view.zoom <= 0.25} onClick={() => zoomTo(current.current.zoom / 1.25)}><Minus /></Button>
+  return <div className="flex h-full min-h-0 w-full flex-col overflow-hidden rounded-md border bg-background" aria-label={t("image_viewer")}>
+    <div role="toolbar" aria-label={t("image_controls")} className="flex shrink-0 items-center justify-center gap-2 border-b p-2">
+      <Button variant="ghost" size="icon-sm" aria-label={t("zoom_out")} disabled={!natural.width || view.zoom <= 0.25} onClick={() => zoomTo(current.current.zoom / 1.25)}><Minus /></Button>
       <span className="min-w-14 text-center text-xs tabular-nums" aria-live="polite">{Math.round(view.zoom * 100)}%</span>
-      <Button variant="ghost" size="icon-sm" aria-label="Zoom in" disabled={!natural.width || view.zoom >= 8} onClick={() => zoomTo(current.current.zoom * 1.25)}><Plus /></Button>
-      <Button variant="ghost" size="icon-sm" aria-label="Rotate image" disabled={!natural.width} onClick={() => update({ ...initial, rotation: (current.current.rotation + 90) % 360 })}><RotateCw /></Button>
-      <Button variant="ghost" size="icon-sm" aria-label="Reset image view" disabled={!natural.width} onClick={() => update(initial)}><Maximize /></Button>
+      <Button variant="ghost" size="icon-sm" aria-label={t("zoom_in")} disabled={!natural.width || view.zoom >= 8} onClick={() => zoomTo(current.current.zoom * 1.25)}><Plus /></Button>
+      <Button variant="ghost" size="icon-sm" aria-label={t("rotate_image")} disabled={!natural.width} onClick={() => update({ ...initial, rotation: (current.current.rotation + 90) % 360 })}><RotateCw /></Button>
+      <Button variant="ghost" size="icon-sm" aria-label={t("reset_image_view")} disabled={!natural.width} onClick={() => update(initial)}><Maximize /></Button>
     </div>
     <div ref={viewport} className="relative min-h-0 flex-1 touch-none overflow-hidden bg-muted select-none" style={{ cursor: view.zoom > 1 ? "grab" : "default" }}
       onPointerDown={(event) => {

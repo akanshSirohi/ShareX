@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="files_selected">
+        <item quantity="one">Выбран %d файл</item>
+        <item quantity="few">Выбрано %d файла</item>
+        <item quantity="many">Выбрано %d файлов</item>
+        <item quantity="other">Выбрано %d файла</item>
+    </plurals>
+    <plurals name="files_ready">
+        <item quantity="one">%d файл готов к передаче</item>
+        <item quantity="few">%d файла готовы к передаче</item>
+        <item quantity="many">%d файлов готовы к передаче</item>
+        <item quantity="other">%d файла готовы к передаче</item>
+    </plurals>
+    <string name="sharing_home_hint">Делитесь файлами с устройствами в той же сети Wi-Fi.</string>
+</resources>

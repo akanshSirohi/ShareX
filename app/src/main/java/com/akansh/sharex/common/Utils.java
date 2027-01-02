@@ -188,6 +188,10 @@ public class Utils {
             def = true;
         }
         SharedPreferences sharedPrefs = ctx.getSharedPreferences(ctx.getPackageName(), MODE_PRIVATE);
+        if (Constants.RESTRICT_MODIFY.equals(constant)
+                && sharedPrefs.getInt(Constants.WEB_ACCESS_MODE, Constants.WEB_ACCESS_APPROVAL_REQUIRED) == Constants.WEB_ACCESS_FULL) {
+            return false;
+        }
         return sharedPrefs.getBoolean(constant, def);
     }
 

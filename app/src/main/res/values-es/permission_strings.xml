@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="permissions_title">Permisos necesarios</string>
+    <string name="permissions_setup_title">Prepárate para compartir</string>
+    <string name="permissions_summary">Gestiona el acceso al almacenamiento, la ejecución en segundo plano, las notificaciones y la cámara aquí o en los ajustes de Android.</string>
+    <string name="permissions_setup_summary">Para compartir archivos, se necesita acceso al almacenamiento. Permite la ejecución en segundo plano para seguir compartiendo al salir de la aplicación o apagar la pantalla. Puedes gestionar estos permisos después en Ajustes → Permisos necesarios. Android solo pide acceso cuando pulsas un botón.</string>
+    <string name="permissions_storage_title">1. Acceso al almacenamiento</string>
+    <string name="permissions_storage_reason">ShareX necesita acceso al almacenamiento para explorar carpetas compartidas, descargar archivos y guardar subidas. En Android 11 o posterior, activa «Permitir acceso para gestionar todos los archivos» en la pantalla siguiente. Puedes cambiarlo en Ajustes → Permisos necesarios.</string>
+    <string name="permissions_background_title">2. Ejecución en segundo plano</string>
+    <string name="permissions_background_reason">Permite que ShareX siga compartiendo cuando salgas de la aplicación o apagues la pantalla. Algunos teléfonos también necesitan que permitas el uso de batería sin restricciones o el inicio automático en los ajustes de la aplicación. Puedes gestionarlo en Ajustes → Permisos necesarios.</string>
+    <string name="permissions_notifications_title">Notificación de actividad</string>
+    <string name="permissions_notifications_reason">Permite las notificaciones para saber cuándo ShareX está compartiendo, abrir la aplicación o detener el uso compartido desde la notificación. Puedes cambiarlo en Ajustes → Permisos necesarios.</string>
+    <string name="permissions_notifications_action">Permitir notificaciones</string>
+    <string name="permissions_camera_title">Cámara · opcional</string>
+    <string name="permissions_camera_reason">Solo se usa para escanear códigos QR de conexión de ShareX. Puedes compartir archivos sin dar acceso a la cámara.</string>
+    <string name="permissions_granted">Permitido</string>
+    <string name="permissions_missing">No permitido</string>
+    <string name="permissions_storage_action">Permitir acceso al almacenamiento</string>
+    <string name="permissions_background_action">Permitir ejecución en segundo plano</string>
+    <string name="permissions_camera_action">Permitir acceso a la cámara</string>
+    <string name="permissions_app_settings">Abrir ajustes de la aplicación</string>
+    <string name="permissions_continue">Continuar</string>
+    <string name="permissions_later">Configurar más tarde</string>
+    <string name="permissions_done">Listo</string>
+    <string name="permissions_storage_needed">Permite el acceso al almacenamiento antes de compartir archivos.</string>
+    <string name="permissions_settings_unavailable">No se pudieron abrir los ajustes de Android. Busca ShareX en los ajustes de aplicaciones del teléfono.</string>
+</resources>

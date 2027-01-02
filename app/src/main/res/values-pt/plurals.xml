@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="files_selected">
+        <item quantity="one">%d arquivo selecionado</item>
+        <item quantity="other">%d arquivos selecionados</item>
+    </plurals>
+    <plurals name="files_ready">
+        <item quantity="one">%d arquivo pronto para compartilhar</item>
+        <item quantity="other">%d arquivos prontos para compartilhar</item>
+    </plurals>
+    <string name="sharing_home_hint">Compartilhe arquivos com dispositivos na mesma rede Wi-Fi.</string>
+</resources>

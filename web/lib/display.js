@@ -23,3 +23,18 @@ export function fileCategory(item) {
   if (extension === "apk") return "app";
   return "file";
 }
+
+export function compareFiles(left, right, sort, typeLabels, typeCollator) {
+  if (left.directory !== right.directory) return left.directory ? -1 : 1;
+
+  if (sort.field === "type") {
+    const difference = typeCollator.compare(typeLabels[fileCategory(left)], typeLabels[fileCategory(right)]);
+    if (difference === 0) return typeCollator.compare(left.name, right.name);
+    return sort.descending ? -difference : difference;
+  }
+
+  const difference = sort.field === "name"
+    ? left.name.localeCompare(right.name, undefined, { numeric: true, sensitivity: "base" })
+    : left[sort.field] - right[sort.field];
+  return sort.descending ? -difference : difference;
+}

@@ -161,10 +161,10 @@ public class InstalledPlugins extends Fragment {
                     if (intent.resolveActivity(ctx.getPackageManager()) != null) {
                         startActivity(intent);
                     } else {
-                        Toast.makeText(ctx, "No browser available to open the url!", Toast.LENGTH_LONG).show();
+                        Toast.makeText(ctx, ctx.getString(R.string.no_browser_available_to_open_the_url), Toast.LENGTH_LONG).show();
                     }
                 }else{
-                    Toast.makeText(ctx, "Start ShareX first!", Toast.LENGTH_LONG).show();
+                    Toast.makeText(ctx, ctx.getString(R.string.start_sharex_first), Toast.LENGTH_LONG).show();
                 }
             }
         });

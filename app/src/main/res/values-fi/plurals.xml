@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="files_selected">
+        <item quantity="one">%d tiedosto valittu</item>
+        <item quantity="other">%d tiedostoa valittu</item>
+    </plurals>
+    <plurals name="files_ready">
+        <item quantity="one">%d tiedosto valmis jaettavaksi</item>
+        <item quantity="other">%d tiedostoa valmiina jaettavaksi</item>
+    </plurals>
+    <string name="sharing_home_hint">Jaa tiedostoja samassa Wi-Fi-verkossa olevien laitteiden kanssa.</string>
+</resources>

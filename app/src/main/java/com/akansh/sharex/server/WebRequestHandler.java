@@ -4,13 +4,21 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.os.Environment;
+import android.os.LocaleList;
+import android.text.TextUtils;
 import android.util.Log;
+import androidx.core.app.LocaleManagerCompat;
+import androidx.core.content.ContextCompat;
+import androidx.core.os.LocaleListCompat;
+import com.akansh.sharex.R;
 
 import com.akansh.sharex.common.Constants;
+import com.akansh.sharex.common.AppLanguages;
 import com.akansh.sharex.common.Utils;
 import com.akansh.sharex.transfer_history.HistoryDBManager;
 
 import org.json.JSONArray;
+import org.json.JSONObject;
 
 import java.io.File;
 import java.io.FileInputStream;
@@ -146,12 +154,13 @@ final class WebRequestHandler {
                     String path = pathOf(request);
                     boolean login = path.equals("/ShareX/password") && HttpMethod.POST.equals(request.method());
                     if (login) {
-                        if (!sameOrigin(request) || !approved(request, false)) {
+                        if (!canSubmitPassword(request)) {
                             reply(ctx, WebResponse.text(403, "Browser approval required"));
                             return;
                         }
                         passwordBody = new java.io.ByteArrayOutputStream();
-                    } else if (protectedPath(path) && !isAuthRequest(request) && !isRequestAuthorized(request)) {
+                    } else if (protectedPath(path) && !isAuthRequest(request)
+                            && !isRequestAuthorized(request) && !isGuestDownloadRequest(request)) {
                         reply(ctx, unauthorizedResponse(request, ctx.pipeline().get("ssl") != null));
                         return;
                     }
@@ -259,7 +268,7 @@ final class WebRequestHandler {
         }
 
         private void finishUpload(ChannelHandlerContext ctx) throws Exception {
-            if (!isAuthorized(request)) throw new SecurityException("Session expired");
+            if (!isRequestAuthorized(request)) throw new SecurityException("Session expired");
             int count = 0;
             for (InterfaceHttpData item : decoder.getBodyHttpDatas()) {
                 if (!(item instanceof io.netty.handler.codec.http.multipart.HttpData)) continue;
@@ -322,7 +331,9 @@ final class WebRequestHandler {
     }
 
     private void routeAndReply(ChannelHandlerContext ctx, HttpRequest request) throws Exception {
-        if (protectedPath(pathOf(request)) && !isAuthRequest(request) && !isRequestAuthorized(request)) {
+        boolean authorized = !protectedPath(pathOf(request)) || isAuthRequest(request) || isRequestAuthorized(request);
+        boolean guest = !authorized && isGuestDownloadRequest(request);
+        if (!authorized && !guest) {
             reply(ctx, unauthorizedResponse(request, ctx.pipeline().get("ssl") != null));
             return;
         }
@@ -340,7 +351,8 @@ final class WebRequestHandler {
             reply(ctx, authorizeBrowser(request, ctx.pipeline().get("ssl") != null));
             return;
         }
-        WebResponse response = route(query.path(), query.parameters(), request.headers().get(HttpHeaderNames.RANGE), request.headers().get(HttpHeaderNames.USER_AGENT));
+        WebResponse response = route(query.path(), query.parameters(), request.headers().get(HttpHeaderNames.RANGE),
+                request.headers().get(HttpHeaderNames.USER_AGENT), guest);
         if (protectedPath(query.path())) response.header("Cache-Control", "no-store");
         if (HttpMethod.HEAD.equals(request.method())) {
             long length = response.file != null ? response.length : response.bytes != null ? response.bytes.length
@@ -354,14 +366,17 @@ final class WebRequestHandler {
         reply(ctx, response);
     }
 
-    private WebResponse route(String uri, Map<String, List<String>> params, String range, String userAgent) throws Exception {
+    private WebResponse route(String uri, Map<String, List<String>> params, String range, String userAgent, boolean guest) throws Exception {
+        if (uri.equals("/portal-language")) {
+            return WebResponse.json(200, new JSONObject().put("language", portalLanguage()));
+        }
         if (uri.equals("/ShareX")) {
             String action = param(params, "action");
             switch (action) {
                 case "listFiles": {
                     String loc = param(params, "location");
                     boolean privateMode = utils.loadSetting(Constants.PRIVATE_MODE);
-                    currentParent = privateMode ? "" : loc;
+                    if (!guest) currentParent = privateMode ? "" : loc;
                     File directory = resolveInside(new File(root), loc);
                     if (!privateMode && !directory.isDirectory()) return WebResponse.text(404, "Can't read this location!");
                     return WebResponse.json(200, serverUtils.getFilesList(directory.getAbsolutePath(), allowHiddenMedia, root));
@@ -449,7 +464,7 @@ final class WebRequestHandler {
                     return serverUtils.serveApp(appName + ".apk", appPath, pkg, range);
                 }
                 case "getInfo": return WebResponse.text(200, serverUtils.getInfo());
-                case "getState": return WebResponse.json(200, serverUtils.getPortalState());
+                case "getState": return WebResponse.json(200, guest ? serverUtils.getGuestPortalState() : serverUtils.getPortalState());
                 case "getUploadLocation": return WebResponse.text(200, utils.loadSetting(Constants.PRIVATE_MODE) ? "storage/ShareX" : "storage" + normalizedParent());
                 case "getPrivateMode": return WebResponse.text(200, String.valueOf(utils.loadSetting(Constants.PRIVATE_MODE)));
                 case "getInstalledPlugins": return WebResponse.json(200, new JSONArray(serverUtils.getPluginsList()));
@@ -466,6 +481,14 @@ final class WebRequestHandler {
         return staticAsset(uri);
     }
 
+    private String portalLanguage() {
+        LocaleListCompat appLocales = LocaleManagerCompat.getApplicationLocales(context);
+        if (!appLocales.isEmpty()) return appLocales.get(0).toLanguageTag();
+        LocaleList locales = context.getResources().getConfiguration().getLocales();
+        Locale supportedLocale = locales.getFirstMatch(AppLanguages.supportedTags(context.getResources()));
+        return supportedLocale == null ? "en" : supportedLocale.toLanguageTag();
+    }
+
     private static boolean protectedPath(String path) {
         return path.equals("/ShareX") || path.startsWith("/ShareX/") || path.startsWith("/SharexApp/");
     }
@@ -476,7 +499,9 @@ final class WebRequestHandler {
             return plugin != null && (!plugin.isPermissionRequired()
                     || pluginAccess.isGranted(browserId(request), plugin.getPlugin_package_name()));
         }
-        return isAuthorized(request);
+        return isAuthorized(request) || (webAccessMode() == Constants.WEB_ACCESS_FULL
+                && (path.equals("/ShareX") || path.equals("/ShareX/uploadFile") || path.startsWith("/ShareX/thumbnail/app/"))
+                && sameOrigin(request) && isGuestAllowed(browserId(request)) && passwordAuthenticated(request));
     }
     private boolean isPluginPermissionRequest(HttpRequest request) {
         QueryStringDecoder query = new QueryStringDecoder(request.uri(), StandardCharsets.UTF_8);
@@ -500,14 +525,21 @@ final class WebRequestHandler {
         String token = cookie(request, "sx_browser");
         boolean newIdentity = WebSecurity.browserId(token).isEmpty();
         if (newIdentity) token = WebSecurity.randomToken();
-        String name = plugin.getPlugin_name().replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\"", "&quot;");
-        String html = "<!doctype html><html lang=\"en\"><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>Plugin permission</title>"
+        Context localized = ContextCompat.getContextForLanguage(context);
+        String html = "<!doctype html><html lang=\"" + TextUtils.htmlEncode(portalLanguage()) + "\"><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>"
+                + TextUtils.htmlEncode(localized.getString(R.string.plugin_permission_title)) + "</title>"
                 + "<style>body{font:16px system-ui;margin:0;background:#f4f6fa;color:#18202c;min-height:100vh;display:grid;place-items:center}.card{max-width:34rem;margin:1rem;padding:2rem;background:white;border-radius:1.25rem;box-shadow:0 12px 40px #16243a18}h1{font-size:1.5rem}p{line-height:1.55;color:#455166}.state{font-weight:600;color:#2459aa}</style>"
-                + "<main class=\"card\"><p>SHAREX PLUGINS</p><h1>Permission needed</h1><p><strong>" + name
-                + "</strong> is asking to connect to ShareX for its own plugin messaging and storage.</p><p>This does not grant access to your shared files. Opening ShareX file manager requires separate approval.</p>"
-                + "<p class=\"state\" id=\"state\">Waiting for ShareX permission…</p><p>Check your phone and allow or deny this plugin.</p></main>"
-                + "<script>const state=document.getElementById('state');async function check(){try{const r=await fetch('/ShareX?action=pluginPermission&package="
-                + plugin.getPlugin_package_name() + "',{cache:'no-store',credentials:'same-origin'});const j=await r.json();if(j.state==='granted'){state.textContent='Permission granted. Opening plugin…';location.replace(location.pathname+location.search+location.hash);return}if(j.state==='denied'){state.textContent='Permission denied. Close this page or ask ShareX to allow the plugin.';return}}catch(e){state.textContent='Cannot reach ShareX. Check that sharing is running.'}setTimeout(check,1500)}check();</script></html>";
+                + "<main class=\"card\"><h1>" + TextUtils.htmlEncode(localized.getString(R.string.plugin_permission_title)) + "</h1><p>"
+                + TextUtils.htmlEncode(localized.getString(R.string.plugin_permission_request, plugin.getPlugin_name(), plugin.getPlugin_package_name())) + "</p>"
+                + "<p class=\"state\" id=\"state\" role=\"status\" data-package=\"" + TextUtils.htmlEncode(plugin.getPlugin_package_name())
+                + "\" data-granted=\"" + TextUtils.htmlEncode(localized.getString(R.string.plugin_web_permission_granted))
+                + "\" data-denied=\"" + TextUtils.htmlEncode(localized.getString(R.string.plugin_web_permission_denied))
+                + "\" data-unavailable=\"" + TextUtils.htmlEncode(localized.getString(R.string.plugin_web_permission_unavailable))
+                + "\">" + TextUtils.htmlEncode(localized.getString(R.string.plugin_web_permission_waiting)) + "</p><p>"
+                + TextUtils.htmlEncode(localized.getString(R.string.plugin_web_permission_check_phone)) + "</p></main>"
+                + "<script>const state=document.getElementById('state');async function check(){try{const r=await fetch('/ShareX?action=pluginPermission&package='+encodeURIComponent(state.dataset.package),"
+                + "{cache:'no-store',credentials:'same-origin'});const j=await r.json();if(j.state==='granted'){state.textContent=state.dataset.granted;location.replace(location.pathname+location.search+location.hash);return}"
+                + "if(j.state==='denied'){state.textContent=state.dataset.denied;return}}catch(e){state.textContent=state.dataset.unavailable}setTimeout(check,1500)}check();</script></html>";
         WebResponse response = WebResponse.text(200, html).header("Content-Type", "text/html; charset=utf-8").header("Cache-Control", "no-store");
         if (newIdentity) response.header("Set-Cookie", setCookie("sx_browser", token, 365L*24*60*60, ssl));
         return response;
@@ -580,6 +612,48 @@ final class WebRequestHandler {
     boolean isAuthorized(HttpRequest request) {
         return sameOrigin(request) && approved(request, false) && passwordAuthenticated(request);
     }
+    private boolean isGuestDownloadRequest(HttpRequest request) {
+        if (webAccessMode() != Constants.WEB_ACCESS_READ_ONLY) return false;
+        if (!HttpMethod.GET.equals(request.method()) && !HttpMethod.HEAD.equals(request.method())) return false;
+        QueryStringDecoder query = new QueryStringDecoder(request.uri(), StandardCharsets.UTF_8);
+        if (!"/ShareX".equals(query.path()) || !sameOrigin(request)) return false;
+        List<String> actions = query.parameters().get("action");
+        if (actions == null || actions.size() != 1) return false;
+        switch (actions.get(0)) {
+            case "getState":
+            case "listFiles":
+            case "openFile":
+            case "previewFile":
+            case "viewImage":
+            case "thumbImage":
+            case "downloadFiles":
+                return isGuestAllowed(browserId(request)) && passwordAuthenticated(request);
+            default:
+                return false;
+        }
+    }
+
+    private int webAccessMode() {
+        return utils.loadInt(Constants.WEB_ACCESS_MODE, Constants.WEB_ACCESS_APPROVAL_REQUIRED);
+    }
+
+    private boolean allowsGuests() {
+        int mode = webAccessMode();
+        return mode == Constants.WEB_ACCESS_READ_ONLY || mode == Constants.WEB_ACCESS_FULL;
+    }
+
+    private boolean isGuestAllowed(String id) {
+        if (id.isEmpty()) return true;
+        try (DeviceManager manager = new DeviceManager(context)) {
+            return !manager.isDeviceDenied(id);
+        }
+    }
+
+    private boolean canSubmitPassword(HttpRequest request) {
+        String id = browserId(request);
+        return sameOrigin(request) && !id.isEmpty()
+                && (approved(request, false) || (passwordSettings.enabled() && allowsGuests() && isGuestAllowed(id)));
+    }
     boolean isSocketAuthorized(HttpRequest request) {
         if (new QueryStringDecoder(request.uri()).path().equals(PluginDevelopment.SOCKET_PATH)) {
             return new PluginDevelopment(context).socketPackage(request) != null;
@@ -620,7 +694,9 @@ final class WebRequestHandler {
         String id = browserId(request);
         if (id.isEmpty()) {
             String token = WebSecurity.randomToken();
-            return WebResponse.text(200, "false").header("Cache-Control", "no-store")
+            String state = "false";
+            if (allowsGuests()) state = passwordSettings.enabled() ? "password" : "true";
+            return WebResponse.text(200, state).header("Cache-Control", "no-store")
                     .header("Set-Cookie", setCookie("sx_browser", token, 365L*24*60*60, ssl));
         }
         String name = BrowserName.fromUserAgent(request.headers().get(HttpHeaderNames.USER_AGENT));
@@ -631,6 +707,9 @@ final class WebRequestHandler {
             }
             if (manager.isDeviceDenied(id)) return WebResponse.text(200, "denied").header("Cache-Control", "no-store");
         }
+        if (allowsGuests()) {
+            return WebResponse.text(200, passwordAuthenticated(request) ? "true" : "password").header("Cache-Control", "no-store");
+        }
         Intent approval = new Intent(Constants.BROADCAST_SERVICE_TO_ACTIVITY);
         approval.setPackage(context.getPackageName());
         approval.putExtra("action", Constants.ACTION_AUTH);
@@ -640,7 +719,7 @@ final class WebRequestHandler {
         return WebResponse.text(200, "false").header("Cache-Control", "no-store");
     }
     private WebResponse passwordLogin(HttpRequest request, byte[] body, String address, boolean ssl) throws Exception {
-        if (!sameOrigin(request) || !approved(request, false)) return WebResponse.text(403, "Browser approval required");
+        if (!canSubmitPassword(request)) return WebResponse.text(403, "Browser approval required");
         if (!loginLimiter.allow(address, android.os.SystemClock.elapsedRealtime())) return WebResponse.text(429, "Too many attempts. Try again in a minute.").header("Retry-After", "60");
         String revision = passwordSettings.revision();
         char[] password;

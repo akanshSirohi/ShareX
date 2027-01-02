@@ -15,7 +15,7 @@ export default (phase) => {
     ...(development && deviceUrl ? {
       async rewrites() {
         const origin = new URL(deviceUrl).origin;
-        return ["/ShareX", "/ShareX/:path*", "/SharexApp/:path*"].map((source) => ({
+        return ["/portal-language", "/ShareX", "/ShareX/:path*", "/SharexApp/:path*"].map((source) => ({
           source, destination: `${origin}${source}`,
         }));
       },

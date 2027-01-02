@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="permissions_title">Tarvittavat käyttöoikeudet</string>
+    <string name="permissions_setup_title">Valmistaudu jakamaan</string>
+    <string name="permissions_summary">Hallitse tallennustilan käyttöä, taustatoimintaa, ilmoituksia ja kameran käyttöoikeutta täällä tai Androidin sovellusasetuksissa.</string>
+    <string name="permissions_setup_summary">Tiedostojen jakamiseen tarvitaan tallennustilan käyttöoikeus. Salli taustatoiminta, jotta jakaminen jatkuu, kun poistut sovelluksesta tai sammutat näytön. Voit muuttaa oikeuksia myöhemmin kohdassa Asetukset → Tarvittavat käyttöoikeudet. Android pyytää lupaa vasta painiketta napautettuasi.</string>
+    <string name="permissions_storage_title">1. Tallennustilan käyttö</string>
+    <string name="permissions_storage_reason">ShareX tarvitsee tallennustilan käyttöoikeuden jaettujen kansioiden selaamiseen, tiedostojen lataamiseen ja lähetettyjen tiedostojen tallentamiseen. Ota Android 11:ssä ja uudemmissa käyttöön kaikkien tiedostojen hallinta seuraavalla näytöllä. Voit muuttaa valintaa myöhemmin asetuksissa.</string>
+    <string name="permissions_background_title">2. Taustatoiminta</string>
+    <string name="permissions_background_reason">Salli taustatoiminta, jotta ShareX voi jatkaa jakamista, kun poistut sovelluksesta tai sammutat näytön. Joissain puhelimissa joudut lisäksi sallimaan rajoittamattoman akun käytön tai automaattisen käynnistyksen. Asetusta voi muuttaa kohdassa Asetukset → Tarvittavat käyttöoikeudet.</string>
+    <string name="permissions_notifications_title">Ilmoitus käynnissä olevasta jaosta</string>
+    <string name="permissions_notifications_reason">Salli ilmoitukset, jotta näet jakamisen tilan ja voit avata sovelluksen tai lopettaa jakamisen suoraan ilmoituksesta. Voit muuttaa valintaa myöhemmin käyttöoikeusasetuksissa.</string>
+    <string name="permissions_notifications_action">Salli ilmoitukset</string>
+    <string name="permissions_camera_title">Kamera · valinnainen</string>
+    <string name="permissions_camera_reason">Kameraa käytetään vain ShareX-yhteyden QR-koodin skannaamiseen. Tiedostojen jakamiseen ei tarvita kameraa.</string>
+    <string name="permissions_granted">Sallittu</string>
+    <string name="permissions_missing">Ei sallittu</string>
+    <string name="permissions_storage_action">Salli tallennustilan käyttö</string>
+    <string name="permissions_background_action">Salli taustatoiminta</string>
+    <string name="permissions_camera_action">Salli kameran käyttö</string>
+    <string name="permissions_app_settings">Avaa sovellusasetukset</string>
+    <string name="permissions_continue">Jatka</string>
+    <string name="permissions_later">Määritä myöhemmin</string>
+    <string name="permissions_done">Valmis</string>
+    <string name="permissions_storage_needed">Salli tallennustilan käyttö ennen tiedostojen jakamista.</string>
+    <string name="permissions_settings_unavailable">Androidin asetuksia ei voitu avata. Valitse ShareX puhelimen sovellusasetuksista.</string>
+</resources>

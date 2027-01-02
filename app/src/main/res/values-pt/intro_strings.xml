@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="intro_title_1">Seus arquivos em qualquer dispositivo</string>
+    <string name="intro_title_2">Compartilhe pela rede local</string>
+    <string name="intro_title_3">Escolha o que compartilhar</string>
+    <string name="intro_title_4">Você só precisa de um navegador</string>
+    <string name="intro_title_5">Configure o ShareX antes de começar</string>
+    <string name="intro_title_6">Pronto para compartilhar</string>
+    <string name="intro_description_1">Com o ShareX, você compartilha arquivos pela rede local de forma simples e rápida.</string>
+    <string name="intro_description_2">Conecte os dois dispositivos à mesma rede Wi-Fi ou use o ponto de acesso do celular.</string>
+    <string name="intro_description_3">Compartilhe uma pasta, a raiz do armazenamento ou só os arquivos selecionados.</string>
+    <string name="intro_description_4">Navegue pelos arquivos, visualize mídias e transfira arquivos entre seus dispositivos.</string>
+    <string name="intro_description_5">O ShareX pede acesso quando um recurso precisa da permissão.</string>
+    <string name="intro_description_6">Escolha a pasta, inicie o compartilhamento e abra a página em outro dispositivo.</string>
+    <string name="intro_details_1">Os arquivos passam diretamente entre o celular e um navegador próximo, sem envio para a nuvem.\n\nNão precisa de conta. Funciona em Windows, Mac, Linux e outros celulares.</string>
+    <string name="intro_details_2">Toque em Iniciar compartilhamento no ShareX para abrir uma sessão.\n\nLeia o código QR ou digite o endereço no navegador do outro dispositivo.</string>
+    <string name="intro_details_3">Use Pasta compartilhada nas configurações para escolher uma pasta ou a raiz do armazenamento.\n\nNo modo privado, o navegador só pode acessar os arquivos que você escolher.</string>
+    <string name="intro_details_4">Pré-visualize imagens, áudio, vídeo e documentos compatíveis antes de baixar.\n\nEscolha o tema do navegador no aplicativo. Alterne entre os modos claro e escuro na página web.</string>
+    <string name="intro_details_5">Permita o acesso aos arquivos para o ShareX navegar pelas pastas escolhidas.\n\nAutorize novos navegadores no celular. Lembre apenas dispositivos em que você confia.</string>
+    <string name="intro_details_6">Mantenha os dois dispositivos na mesma rede local durante o compartilhamento.\n\nQuando terminar, toque em Parar para encerrar a sessão.</string>
+    <string name="intro_next">Próximo</string>
+    <string name="intro_back">Voltar</string>
+    <string name="intro_start">Começar</string>
+    <string name="intro_progress">%1$d de %2$d</string>
+    <string name="shared_folder_choose">Selecionar pasta</string>
+    <string name="shared_folder_reset">Raiz do armazenamento</string>
+    <string name="shared_root_title">Compartilhar a raiz do armazenamento</string>
+    <string name="shared_root_hint">Escolha a raiz do armazenamento que deseja compartilhar. O seletor de pastas do Android não permite selecionar a raiz.</string>
+    <string name="theme_picker_title">Tema da página de compartilhamento</string>
+    <string name="theme_picker_hint">Escolha a aparência da página no navegador. Todos os temas oferecem modos claro e escuro.</string>
+    <string name="theme_picker_apply">Aplicar tema</string>
+</resources>

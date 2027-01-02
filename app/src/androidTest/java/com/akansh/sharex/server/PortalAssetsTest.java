@@ -1,6 +1,9 @@
 package com.akansh.sharex.server;
 
 import android.content.Context;
+import android.content.ContextWrapper;
+import android.content.res.Configuration;
+import android.os.LocaleList;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.platform.app.InstrumentationRegistry;
@@ -10,6 +13,7 @@ import com.akansh.sharex.common.Utils;
 
 import org.junit.Test;
 import org.junit.runner.RunWith;
+import org.json.JSONObject;
 
 import java.io.ByteArrayOutputStream;
 import java.io.File;
@@ -24,6 +28,7 @@ import java.util.regex.Pattern;
 import io.netty.buffer.ByteBuf;
 import io.netty.channel.embedded.EmbeddedChannel;
 import io.netty.handler.codec.http.DefaultFullHttpRequest;
+import io.netty.handler.codec.http.FullHttpResponse;
 import io.netty.handler.codec.http.HttpMethod;
 import io.netty.handler.codec.http.HttpResponse;
 import io.netty.handler.codec.http.HttpVersion;
@@ -35,6 +40,33 @@ import static org.junit.Assert.*;
 /** Exercises packaged assets, Android installation, and the production static-file route together. */
 @RunWith(AndroidJUnit4.class)
 public class PortalAssetsTest {
+    @Test
+    public void portalLanguageIsAvailableBeforeApproval() throws Exception {
+        Context base = InstrumentationRegistry.getInstrumentation().getTargetContext();
+        Configuration configuration = new Configuration(base.getResources().getConfiguration());
+        configuration.setLocales(LocaleList.forLanguageTags("es-MX,en-US"));
+        Context context = new ContextWrapper(base.createConfigurationContext(configuration)) {
+            @Override public Object getSystemService(String name) {
+                return "locale".equals(name) ? null : super.getSystemService(name);
+            }
+        };
+        WebRequestHandler handler = new WebRequestHandler(context, new Utils(context), new ServerUtils(context));
+        EmbeddedChannel channel = new EmbeddedChannel(handler.newChannelHandler());
+        try {
+            channel.writeInbound(new DefaultFullHttpRequest(HttpVersion.HTTP_1_1, HttpMethod.GET, "/portal-language"));
+            FullHttpResponse response = channel.readOutbound();
+            assertNotNull(response);
+            try {
+                assertEquals(200, response.status().code());
+                assertEquals("no-store", response.headers().get("Cache-Control"));
+                assertEquals("es-MX", new JSONObject(response.content().toString(StandardCharsets.UTF_8)).getString("language"));
+            } finally { response.release(); }
+        } finally {
+            channel.finishAndReleaseAll();
+            handler.shutdown();
+        }
+    }
+
     @Test
     public void extractedPortalServesEveryHtmlBundle() throws Exception {
         Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();

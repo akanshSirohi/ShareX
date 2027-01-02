@@ -1,10 +1,11 @@
 import "./globals.css";
 import "./zen.css";
 import "./themes.css";
+import en from "../locales/en.json" with { type: "json" };
 
 export const metadata = {
-  title: "ShareX · Device workspace",
-  description: "Browse, download, and send files directly over your local network.",
+  title: en.page_title,
+  description: en.page_description,
 };
 
 const initializeAppearance = `try {

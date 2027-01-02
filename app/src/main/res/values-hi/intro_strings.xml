@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="intro_title_1">किसी भी डिवाइस पर अपनी फ़ाइलें पाएँ</string>
+    <string name="intro_title_2">लोकल नेटवर्क पर शेयर करें</string>
+    <string name="intro_title_3">चुनें कि क्या शेयर करना है</string>
+    <string name="intro_title_4">सिर्फ़ एक ब्राउज़र चाहिए</string>
+    <string name="intro_title_5">शुरू करने से पहले ShareX सेट करें</string>
+    <string name="intro_title_6">शेयर करने के लिए तैयार</string>
+    <string name="intro_description_1">ShareX से लोकल नेटवर्क पर फ़ाइलें आसानी से और तेज़ी से शेयर करें।</string>
+    <string name="intro_description_2">दोनों डिवाइस एक ही Wi-Fi नेटवर्क से कनेक्ट करें या फ़ोन का हॉटस्पॉट इस्तेमाल करें।</string>
+    <string name="intro_description_3">कोई फ़ोल्डर, स्टोरेज का रूट फ़ोल्डर या सिर्फ़ चुनी गई फ़ाइलें शेयर करें।</string>
+    <string name="intro_description_4">फ़ाइलें देखें, मीडिया का प्रीव्यू देखें और डिवाइसों के बीच फ़ाइलें भेजें।</string>
+    <string name="intro_description_5">ShareX सिर्फ़ ज़रूरत पड़ने पर ही अनुमति माँगता है।</string>
+    <string name="intro_description_6">फ़ोल्डर चुनें, शेयरिंग शुरू करें और दूसरे डिवाइस पर पेज खोलें।</string>
+    <string name="intro_details_1">फ़ाइलें क्लाउड पर अपलोड किए बिना सीधे आपके फ़ोन और पास के ब्राउज़र के बीच जाती हैं।\n\nअकाउंट की ज़रूरत नहीं है। Windows, Mac, Linux और दूसरे फ़ोन पर चलता है।</string>
+    <string name="intro_details_2">शेयरिंग सेशन खोलने के लिए ShareX में “शेयरिंग शुरू करें” पर टैप करें।\n\nQR कोड स्कैन करें या दूसरे डिवाइस के ब्राउज़र में शेयरिंग का पता डालें।</string>
+    <string name="intro_details_3">सेटिंग में “शेयर किया गया फ़ोल्डर” खोलकर कोई फ़ोल्डर या स्टोरेज का रूट फ़ोल्डर चुनें।\n\nनिजी मोड में ब्राउज़र सिर्फ़ वे फ़ाइलें देख सकता है जिन्हें आपने शेयर किया है।</string>
+    <string name="intro_details_4">डाउनलोड करने से पहले इमेज, ऑडियो, वीडियो और समर्थित दस्तावेज़ों का प्रीव्यू देखें।\n\nऐप में ब्राउज़र की थीम चुनें। वेब पोर्टल पर लाइट और डार्क मोड के बीच बदलें।</string>
+    <string name="intro_details_5">ShareX को फ़ाइलों का एक्सेस दें ताकि वह आपके चुने फ़ोल्डर देख सके।\n\nनए ब्राउज़र को फ़ोन पर अनुमति दें। सिर्फ़ भरोसेमंद डिवाइस याद रखें।</string>
+    <string name="intro_details_6">शेयरिंग के दौरान दोनों डिवाइस एक ही लोकल नेटवर्क पर रखें।\n\nकाम पूरा होने पर शेयरिंग सेशन खत्म करने के लिए “बंद करें” पर टैप करें।</string>
+    <string name="intro_next">आगे</string>
+    <string name="intro_back">वापस</string>
+    <string name="intro_start">शुरू करें</string>
+    <string name="intro_progress">%2$d में से %1$d</string>
+    <string name="shared_folder_choose">फ़ोल्डर चुनें</string>
+    <string name="shared_folder_reset">स्टोरेज का रूट फ़ोल्डर</string>
+    <string name="shared_root_title">स्टोरेज का रूट फ़ोल्डर शेयर करें</string>
+    <string name="shared_root_hint">शेयर करने के लिए स्टोरेज का रूट फ़ोल्डर चुनें। Android के फ़ोल्डर पिकर से रूट फ़ोल्डर नहीं चुना जा सकता।</string>
+    <string name="theme_picker_title">शेयरिंग पेज की थीम</string>
+    <string name="theme_picker_hint">चुनें कि ब्राउज़र में पेज कैसा दिखे। हर थीम में लाइट और डार्क मोड हैं।</string>
+    <string name="theme_picker_apply">थीम लागू करें</string>
+</resources>

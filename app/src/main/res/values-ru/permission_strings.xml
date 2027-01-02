@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="permissions_title">Необходимые разрешения</string>
+    <string name="permissions_setup_title">Подготовка к обмену файлами</string>
+    <string name="permissions_summary">Управляйте доступом к хранилищу, работой в фоне, уведомлениями и доступом к камере здесь или в настройках Android.</string>
+    <string name="permissions_setup_summary">Для обмена файлами нужен доступ к хранилищу. Фоновый режим позволяет продолжать обмен при выходе из приложения или выключении экрана. Разрешения можно изменить в разделе «Настройки → Необходимые разрешения». Android запрашивает доступ только после нажатия кнопки.</string>
+    <string name="permissions_storage_title">1. Доступ к хранилищу</string>
+    <string name="permissions_storage_reason">Доступ к хранилищу нужен ShareX для просмотра общих папок, скачивания и сохранения файлов. На Android 11 и новее разрешите управление всеми файлами на следующем экране. Это можно изменить в разделе «Настройки → Необходимые разрешения».</string>
+    <string name="permissions_background_title">2. Работа в фоне</string>
+    <string name="permissions_background_reason">Разрешите работу в фоне, чтобы ShareX продолжал обмен после выхода из приложения или выключения экрана. На некоторых телефонах также нужно разрешить работу без ограничений батареи или автозапуск. Разрешения можно изменить в разделе «Настройки → Необходимые разрешения».</string>
+    <string name="permissions_notifications_title">Уведомление об активном обмене</string>
+    <string name="permissions_notifications_reason">Разрешите уведомления, чтобы видеть, когда ShareX предоставляет доступ, и открывать приложение или останавливать обмен из уведомления. Это можно изменить в разделе «Настройки → Необходимые разрешения».</string>
+    <string name="permissions_notifications_action">Разрешить уведомления</string>
+    <string name="permissions_camera_title">Камера · необязательно</string>
+    <string name="permissions_camera_reason">Камера нужна только для сканирования QR-кода подключения к ShareX. Для обмена файлами она не требуется.</string>
+    <string name="permissions_granted">Разрешено</string>
+    <string name="permissions_missing">Не разрешено</string>
+    <string name="permissions_storage_action">Разрешить доступ к хранилищу</string>
+    <string name="permissions_background_action">Разрешить работу в фоне</string>
+    <string name="permissions_camera_action">Разрешить доступ к камере</string>
+    <string name="permissions_app_settings">Открыть настройки приложения</string>
+    <string name="permissions_continue">Продолжить</string>
+    <string name="permissions_later">Настроить позже</string>
+    <string name="permissions_done">Готово</string>
+    <string name="permissions_storage_needed">Разрешите доступ к хранилищу перед обменом файлами.</string>
+    <string name="permissions_settings_unavailable">Не удалось открыть настройки Android. Найдите ShareX в настройках приложений телефона.</string>
+</resources>

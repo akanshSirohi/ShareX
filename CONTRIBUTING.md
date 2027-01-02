@@ -1,5 +1,25 @@
 # Contributing to this repository
 
+## Translate ShareX
+
+Anyone can contribute a translation. Edit the files in a GitHub fork and open a pull request. A partial translation is welcome. Both apps use English for missing entries.
+
+### Android
+
+Use the English XML files in [app/src/main/res/values](app/src/main/res/values) as the source. Put translations in a matching file under a locale directory such as `values-es`. For a new language, register its BCP 47 tag in [locales_config.xml](app/src/main/res/xml/locales_config.xml). Preview it under **Settings → Language** in ShareX. ShareX follows the device language by default. Android 13 and later also offer the same choice in Android Settings.
+
+Keep resource names, XML markup, array order, and numbered placeholders such as `%1$s` and `%2$d`. Use plural categories appropriate for your language and always provide `other`. Run `./gradlew :app:processDebugResources` (`gradlew.bat` on Windows) and preview the screens in your target language.
+
+### Web portal
+
+Use [web/locales/en.json](web/locales/en.json) as the source. For a new language, add a JSON catalog named with its BCP 47 tag and register it with its writing direction in [i18n.js](web/lib/i18n.js). To preview it, select the language in Android and reopen the portal, including the connection and password screens. A standalone portal without an Android server uses browser language preferences.
+
+Keep message keys and placeholders such as `{count}` and `{name}`. A plural entry must include `other` and can include any other plural categories the locale uses. Run `npm test` from `web/` to check the catalogs. Maintainers rebuild the Android portal archive when shipping web translation changes. See [web packaging](web/README.md#build-and-package).
+
+### AI-assisted translations
+
+Give the AI the English catalog and any existing target catalog. Ask it to fill missing entries for the target locale while preserving keys, placeholders, markup, and product names. For Android, ask for resource XML. For the portal, ask for JSON. Include the locale and affected screens in the pull request so a fluent speaker can review wording and layout before release.
+
 ## Getting started
 
 Before you begin:
