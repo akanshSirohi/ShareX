@@ -24,7 +24,7 @@ public final class SharingStatusView extends View {
     public SharingStatusView(Context context, AttributeSet attrs) {
         super(context, attrs);
         paint.setTypeface(ResourcesCompat.getFont(context, R.font.google_sans));
-        setContentDescription("Sharing disabled");
+        setContentDescription(getContext().getString(R.string.sharing_disabled));
     }
 
     public void setRunning(boolean enabled) {

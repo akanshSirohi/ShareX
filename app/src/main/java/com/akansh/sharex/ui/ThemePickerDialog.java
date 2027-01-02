@@ -44,7 +44,7 @@ public final class ThemePickerDialog {
             LinearLayout labels = new LinearLayout(context);
             labels.setOrientation(LinearLayout.VERTICAL);
             TextView name = new TextView(context);
-            name.setText(themes.getDisplayItem(index));
+            name.setText(themes.getDisplayItem(context, index));
             name.setTextSize(15);
             name.setTextColor(context.getColor(R.color.txt_color));
             labels.addView(name);
@@ -66,7 +66,7 @@ public final class ThemePickerDialog {
             row.addView(labels, new LinearLayout.LayoutParams(0, -2, 1));
             MaterialRadioButton button = new MaterialRadioButton(context);
             buttons[index] = button;
-            button.setContentDescription(themes.getDisplayItem(index));
+            button.setContentDescription(themes.getDisplayItem(context, index));
             row.addView(button);
             View.OnClickListener choose = view -> {
                 selection[0] = choice;

@@ -8,6 +8,10 @@ public class Constants {
     public static final String APP_LOAD_F1 = "app_load_f1";
     public static final String LOAD_HIDDEN_MEDIA = "load_hidden_media";
     public static final String RESTRICT_MODIFY = "restrict_modify";
+    public static final String WEB_ACCESS_MODE = "web_access_mode";
+    public static final int WEB_ACCESS_APPROVAL_REQUIRED = 0;
+    public static final int WEB_ACCESS_READ_ONLY = 1;
+    public static final int WEB_ACCESS_FULL = 2;
     public static final String PRIVATE_MODE = "private_mode";
     public static final String LOAD_APPS = "load_apps";
     public static final String SERVER_URL = "server_url";

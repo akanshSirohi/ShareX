@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="intro_title_1">Tus archivos en cualquier dispositivo</string>
+    <string name="intro_title_2">Comparte por tu red local</string>
+    <string name="intro_title_3">Elige qué compartir</string>
+    <string name="intro_title_4">Solo necesitas un navegador</string>
+    <string name="intro_title_5">Configura ShareX antes de empezar</string>
+    <string name="intro_title_6">Todo listo para compartir</string>
+    <string name="intro_description_1">Comparte archivos de forma rápida y sencilla en tu red local con ShareX.</string>
+    <string name="intro_description_2">Conecta ambos dispositivos a la misma red Wi-Fi o usa el punto de acceso del teléfono.</string>
+    <string name="intro_description_3">Comparte una carpeta, la raíz del almacenamiento o solo los archivos seleccionados.</string>
+    <string name="intro_description_4">Explora archivos, previsualiza contenido multimedia y transfiere archivos entre dispositivos.</string>
+    <string name="intro_description_5">ShareX pide acceso cuando una función lo necesita.</string>
+    <string name="intro_description_6">Elige una carpeta, empieza a compartir y abre la página en otro dispositivo.</string>
+    <string name="intro_details_1">Los archivos pasan directamente del teléfono al navegador cercano sin subirlos a la nube.\n\nFunciona en Windows, Mac, Linux y otros teléfonos sin necesidad de una cuenta.</string>
+    <string name="intro_details_2">Pulsa Empezar a compartir en ShareX para iniciar una sesión.\n\nEscanea el código QR o introduce la dirección en el navegador del otro dispositivo.</string>
+    <string name="intro_details_3">En Ajustes, usa Carpeta compartida para elegir una carpeta o la raíz del almacenamiento.\n\nEn modo privado, el navegador solo puede acceder a los archivos que elijas.</string>
+    <string name="intro_details_4">Previsualiza imágenes, audio, vídeo y documentos compatibles antes de descargarlos.\n\nElige un tema del navegador en la aplicación. Cambia entre modo claro y oscuro en el portal.</string>
+    <string name="intro_details_5">Permite el acceso a los archivos para que ShareX pueda explorar las carpetas que elijas.\n\nAutoriza los navegadores nuevos desde el teléfono. Recuerda solo los dispositivos de confianza.</string>
+    <string name="intro_details_6">Mantén ambos dispositivos en la misma red local mientras compartes.\n\nPulsa Detener al terminar para cerrar la sesión.</string>
+    <string name="intro_next">Siguiente</string>
+    <string name="intro_back">Atrás</string>
+    <string name="intro_start">Empezar</string>
+    <string name="intro_progress">%1$d de %2$d</string>
+    <string name="shared_folder_choose">Seleccionar carpeta</string>
+    <string name="shared_folder_reset">Raíz del almacenamiento</string>
+    <string name="shared_root_title">Compartir la raíz del almacenamiento</string>
+    <string name="shared_root_hint">Elige la raíz del almacenamiento que quieres compartir. El selector de carpetas de Android no permite seleccionarla.</string>
+    <string name="theme_picker_title">Tema de la página web</string>
+    <string name="theme_picker_hint">Elige el aspecto de la página. Todos los temas admiten modo claro y oscuro.</string>
+    <string name="theme_picker_apply">Aplicar tema</string>
+</resources>

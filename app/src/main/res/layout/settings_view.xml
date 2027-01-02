@@ -3,11 +3,17 @@
     <ScrollView ns0:layout_width="0dp" ns0:layout_height="0dp" ns1:layout_constraintTop_toTopOf="parent" ns1:layout_constraintBottom_toBottomOf="parent" ns1:layout_constraintStart_toStartOf="parent" ns1:layout_constraintEnd_toEndOf="parent">
         <LinearLayout ns0:layout_width="match_parent" ns0:layout_height="wrap_content" ns0:orientation="vertical" ns0:id="@+id/settings_content" ns0:paddingStart="20dp" ns0:paddingEnd="20dp" ns0:paddingBottom="24dp">
             <LinearLayout ns0:layout_width="match_parent" ns0:layout_height="wrap_content" ns0:orientation="vertical">
-                <TextView ns0:id="@+id/textView15" ns0:layout_width="match_parent" ns0:layout_height="wrap_content" ns0:text="Settings" ns0:textSize="26sp" ns0:textColor="@color/txt_color" ns0:textStyle="bold" ns0:layout_marginTop="16dp" />
+                <TextView ns0:id="@+id/textView15" ns0:layout_width="match_parent" ns0:layout_height="wrap_content" ns0:text="@string/settings" ns0:textSize="26sp" ns0:textColor="@color/txt_color" ns0:textStyle="bold" ns0:layout_marginTop="16dp" />
+                <com.google.android.material.card.MaterialCardView ns0:id="@+id/settings_language" ns0:layout_width="match_parent" ns0:layout_height="wrap_content" ns0:layout_marginTop="12dp" ns0:layout_marginBottom="8dp" ns0:clickable="true" ns0:focusable="true" ns0:foreground="?attr/selectableItemBackground" ns1:cardCornerRadius="12dp" ns1:cardElevation="0dp" ns1:cardBackgroundColor="@color/surface_container">
+                    <LinearLayout ns0:layout_width="match_parent" ns0:layout_height="wrap_content" ns0:minHeight="72dp" ns0:gravity="center_vertical" ns0:orientation="vertical" ns0:padding="16dp">
+                        <TextView ns0:layout_width="match_parent" ns0:layout_height="wrap_content" ns0:text="@string/settings_language" ns0:textSize="16sp" ns0:textStyle="bold" ns0:textColor="@color/txt_color" />
+                        <TextView ns0:id="@+id/settings_language_current" ns0:layout_width="match_parent" ns0:layout_height="wrap_content" ns0:layout_marginTop="4dp" ns0:textSize="14sp" ns0:textColor="@color/txt_color_secondary" />
+                    </LinearLayout>
+                </com.google.android.material.card.MaterialCardView>
                 <com.google.android.material.materialswitch.MaterialSwitch ns0:id="@+id/transfer_graph_switch" ns0:layout_width="match_parent" ns0:layout_height="wrap_content" ns0:minHeight="56dp" ns0:text="@string/transfer_graph" ns0:textColor="@color/txt_color" ns0:textSize="15sp" />
                 <TextView ns0:layout_width="match_parent" ns0:layout_height="wrap_content" ns0:text="@string/transfer_graph_summary" ns0:textSize="14sp" ns0:textColor="@color/txt_color_secondary" ns0:layout_marginBottom="8dp" />
             </LinearLayout>
-            <TextView ns0:id="@+id/settings_sharing_heading" ns0:layout_width="match_parent" ns0:layout_height="wrap_content" ns0:text="Sharing" ns0:textSize="14sp" ns0:textColor="@color/txt_color" ns0:textStyle="bold" ns0:layout_marginTop="24dp" ns0:layout_marginBottom="8dp" />
+            <TextView ns0:id="@+id/settings_sharing_heading" ns0:layout_width="match_parent" ns0:layout_height="wrap_content" ns0:text="@string/settings_sharing" ns0:textSize="14sp" ns0:textColor="@color/txt_color" ns0:textStyle="bold" ns0:layout_marginTop="24dp" ns0:layout_marginBottom="8dp" />
             <com.google.android.material.card.MaterialCardView ns0:id="@+id/settings_permissions" ns0:layout_width="match_parent" ns0:layout_height="wrap_content" ns0:layout_marginBottom="8dp" ns0:clickable="true" ns0:focusable="true" ns0:foreground="?attr/selectableItemBackground" ns1:cardCornerRadius="12dp" ns1:cardElevation="0dp" ns1:cardBackgroundColor="@color/surface_container">
                 <LinearLayout ns0:layout_width="match_parent" ns0:layout_height="wrap_content" ns0:orientation="vertical" ns0:padding="16dp" ns0:minHeight="80dp">
                     <TextView ns0:layout_width="match_parent" ns0:layout_height="wrap_content" ns0:text="@string/permissions_title" ns0:textSize="16sp" ns0:textStyle="bold" ns0:textColor="@color/txt_color" />
@@ -26,7 +32,7 @@
                     </LinearLayout>
                 </LinearLayout>
             </androidx.cardview.widget.CardView>
-            <TextView ns0:id="@+id/settings_appearance_heading" ns0:layout_width="match_parent" ns0:layout_height="wrap_content" ns0:text="Browser" ns0:textSize="14sp" ns0:textColor="@color/txt_color" ns0:textStyle="bold" ns0:layout_marginTop="24dp" ns0:layout_marginBottom="8dp" />
+            <TextView ns0:id="@+id/settings_appearance_heading" ns0:layout_width="match_parent" ns0:layout_height="wrap_content" ns0:text="@string/settings_browser" ns0:textSize="14sp" ns0:textColor="@color/txt_color" ns0:textStyle="bold" ns0:layout_marginTop="24dp" ns0:layout_marginBottom="8dp" />
             <androidx.cardview.widget.CardView ns0:id="@+id/sett_card7" ns0:layout_width="match_parent" ns0:layout_height="wrap_content" ns0:layout_marginBottom="2dp" ns0:clickable="true" ns0:focusable="true" ns0:foreground="?attr/selectableItemBackground" ns1:cardCornerRadius="8dp" ns1:cardElevation="0dp" ns1:cardBackgroundColor="@color/surface_container">
                 <LinearLayout ns0:layout_width="match_parent" ns0:layout_height="wrap_content" ns0:minHeight="80dp" ns0:orientation="horizontal" ns0:gravity="center_vertical" ns0:padding="16dp">
                     <LinearLayout ns0:layout_width="0dp" ns0:layout_height="wrap_content" ns0:orientation="vertical" ns0:layout_weight="1" ns0:paddingEnd="12dp">
@@ -35,7 +41,7 @@
                     </LinearLayout>
                 </LinearLayout>
             </androidx.cardview.widget.CardView>
-            <TextView ns0:id="@+id/settings_security_heading" ns0:layout_width="match_parent" ns0:layout_height="wrap_content" ns0:text="Security" ns0:textSize="14sp" ns0:textColor="@color/txt_color" ns0:textStyle="bold" ns0:layout_marginTop="24dp" ns0:layout_marginBottom="8dp" />
+            <TextView ns0:id="@+id/settings_security_heading" ns0:layout_width="match_parent" ns0:layout_height="wrap_content" ns0:text="@string/settings_security" ns0:textSize="14sp" ns0:textColor="@color/txt_color" ns0:textStyle="bold" ns0:layout_marginTop="24dp" ns0:layout_marginBottom="8dp" />
             <com.google.android.material.card.MaterialCardView ns0:id="@+id/settings_web_password" ns0:layout_width="match_parent" ns0:layout_height="wrap_content" ns0:layout_marginBottom="8dp" ns0:clickable="true" ns0:focusable="true" ns0:foreground="?attr/selectableItemBackground" ns1:cardCornerRadius="12dp" ns1:cardElevation="0dp" ns1:cardBackgroundColor="@color/surface_container">
                 <LinearLayout ns0:layout_width="match_parent" ns0:layout_height="wrap_content" ns0:orientation="vertical" ns0:padding="16dp" ns0:minHeight="80dp">
                     <TextView ns0:layout_width="match_parent" ns0:layout_height="wrap_content" ns0:text="@string/web_password_title" ns0:textSize="16sp" ns0:textStyle="bold" ns0:textColor="@color/txt_color" />
@@ -50,7 +56,7 @@
                     </LinearLayout>
                 </LinearLayout>
             </androidx.cardview.widget.CardView>
-            <TextView ns0:id="@+id/settings_network_heading" ns0:layout_width="match_parent" ns0:layout_height="wrap_content" ns0:text="Connection" ns0:textSize="14sp" ns0:textColor="@color/txt_color" ns0:textStyle="bold" ns0:layout_marginTop="24dp" ns0:layout_marginBottom="8dp" />
+            <TextView ns0:id="@+id/settings_network_heading" ns0:layout_width="match_parent" ns0:layout_height="wrap_content" ns0:text="@string/settings_network" ns0:textSize="14sp" ns0:textColor="@color/txt_color" ns0:textStyle="bold" ns0:layout_marginTop="24dp" ns0:layout_marginBottom="8dp" />
             <androidx.cardview.widget.CardView ns0:id="@+id/sett_card8" ns0:layout_width="match_parent" ns0:layout_height="wrap_content" ns0:layout_marginBottom="2dp" ns0:clickable="true" ns0:focusable="true" ns0:foreground="?attr/selectableItemBackground" ns1:cardCornerRadius="8dp" ns1:cardElevation="0dp" ns1:cardBackgroundColor="@color/surface_container">
                 <LinearLayout ns0:layout_width="match_parent" ns0:layout_height="wrap_content" ns0:minHeight="80dp" ns0:orientation="horizontal" ns0:gravity="center_vertical" ns0:padding="16dp">
                     <LinearLayout ns0:layout_width="0dp" ns0:layout_height="wrap_content" ns0:orientation="vertical" ns0:layout_weight="1" ns0:paddingEnd="12dp">
@@ -68,7 +74,13 @@
                     <com.google.android.material.materialswitch.MaterialSwitch ns0:id="@+id/sett_ssl_checkBox" ns0:layout_width="56dp" ns0:layout_height="48dp" ns0:contentDescription="@string/sett_title_10" />
                 </LinearLayout>
             </androidx.cardview.widget.CardView>
-            <TextView ns0:id="@+id/advanced_details_heading" ns0:layout_width="match_parent" ns0:layout_height="wrap_content" ns0:text="File access" ns0:textSize="14sp" ns0:textColor="@color/txt_color" ns0:textStyle="bold" ns0:layout_marginTop="24dp" ns0:layout_marginBottom="8dp" />
+            <TextView ns0:id="@+id/advanced_details_heading" ns0:layout_width="match_parent" ns0:layout_height="wrap_content" ns0:text="@string/settings_file_access" ns0:textSize="14sp" ns0:textColor="@color/txt_color" ns0:textStyle="bold" ns0:layout_marginTop="24dp" ns0:layout_marginBottom="8dp" />
+            <com.google.android.material.card.MaterialCardView ns0:id="@+id/settings_web_access_mode" ns0:layout_width="match_parent" ns0:layout_height="wrap_content" ns0:layout_marginBottom="8dp" ns0:clickable="true" ns0:focusable="true" ns0:foreground="?attr/selectableItemBackground" ns1:cardCornerRadius="12dp" ns1:cardElevation="0dp" ns1:cardBackgroundColor="@color/surface_container">
+                <LinearLayout ns0:layout_width="match_parent" ns0:layout_height="wrap_content" ns0:minHeight="80dp" ns0:orientation="vertical" ns0:padding="16dp">
+                    <TextView ns0:layout_width="match_parent" ns0:layout_height="wrap_content" ns0:text="@string/settings_web_access_mode" ns0:textSize="16sp" ns0:textStyle="bold" ns0:textColor="@color/txt_color" />
+                    <TextView ns0:id="@+id/settings_web_access_current" ns0:layout_width="match_parent" ns0:layout_height="wrap_content" ns0:layout_marginTop="4dp" ns0:textSize="14sp" ns0:textColor="@color/txt_color_secondary" />
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
             <androidx.cardview.widget.CardView ns0:id="@+id/sett_card2" ns0:layout_width="match_parent" ns0:layout_height="wrap_content" ns0:layout_marginBottom="2dp" ns0:clickable="true" ns0:focusable="true" ns0:foreground="?attr/selectableItemBackground" ns1:cardCornerRadius="8dp" ns1:cardElevation="0dp" ns1:cardBackgroundColor="@color/surface_container">
                 <LinearLayout ns0:layout_width="match_parent" ns0:layout_height="wrap_content" ns0:minHeight="80dp" ns0:orientation="horizontal" ns0:gravity="center_vertical" ns0:padding="16dp">
                     <LinearLayout ns0:layout_width="0dp" ns0:layout_height="wrap_content" ns0:orientation="vertical" ns0:layout_weight="1" ns0:paddingEnd="12dp">
@@ -84,10 +96,10 @@
                         <TextView ns0:id="@+id/sett_title3" ns0:layout_width="match_parent" ns0:layout_height="wrap_content" ns0:text="@string/sett_title_6" ns0:textSize="16sp" ns0:textColor="@color/txt_color" ns0:textStyle="bold" />
                         <TextView ns0:id="@+id/sett_subtitle3" ns0:layout_width="match_parent" ns0:layout_height="wrap_content" ns0:text="@string/sett_sub_title_6" ns0:textSize="14sp" ns0:textColor="@color/txt_color" ns0:layout_marginTop="4dp" />
                     </LinearLayout>
-                    <com.google.android.material.materialswitch.MaterialSwitch ns0:id="@+id/sett_resMod_checkBox" ns0:layout_width="56dp" ns0:layout_height="48dp" ns0:contentDescription="@string/sett_title_6" />
+                    <com.google.android.material.materialswitch.MaterialSwitch ns0:id="@+id/sett_resMod_checkBox" ns0:layout_width="56dp" ns0:layout_height="48dp" ns0:saveEnabled="false" ns0:contentDescription="@string/sett_title_6" />
                 </LinearLayout>
             </androidx.cardview.widget.CardView>
-            <TextView ns0:id="@+id/settings_system_heading" ns0:layout_width="match_parent" ns0:layout_height="wrap_content" ns0:text="Applications" ns0:textSize="14sp" ns0:textColor="@color/txt_color" ns0:textStyle="bold" ns0:layout_marginTop="24dp" ns0:layout_marginBottom="8dp" />
+            <TextView ns0:id="@+id/settings_system_heading" ns0:layout_width="match_parent" ns0:layout_height="wrap_content" ns0:text="@string/settings_applications" ns0:textSize="14sp" ns0:textColor="@color/txt_color" ns0:textStyle="bold" ns0:layout_marginTop="24dp" ns0:layout_marginBottom="8dp" />
             <androidx.cardview.widget.CardView ns0:id="@+id/sett_card9" ns0:layout_width="match_parent" ns0:layout_height="wrap_content" ns0:layout_marginBottom="2dp" ns0:clickable="true" ns0:focusable="true" ns0:foreground="?attr/selectableItemBackground" ns1:cardCornerRadius="8dp" ns1:cardElevation="0dp" ns1:cardBackgroundColor="@color/surface_container">
                 <LinearLayout ns0:layout_width="match_parent" ns0:layout_height="wrap_content" ns0:minHeight="80dp" ns0:orientation="horizontal" ns0:gravity="center_vertical" ns0:padding="16dp">
                     <LinearLayout ns0:layout_width="0dp" ns0:layout_height="wrap_content" ns0:orientation="vertical" ns0:layout_weight="1" ns0:paddingEnd="12dp">
@@ -97,7 +109,7 @@
                     <com.google.android.material.materialswitch.MaterialSwitch ns0:id="@+id/sett_apps_checkBox" ns0:layout_width="56dp" ns0:layout_height="48dp" ns0:contentDescription="@string/sett_title_9" />
                 </LinearLayout>
             </androidx.cardview.widget.CardView>
-            <TextView ns0:id="@+id/settings_diagnostics_heading" ns0:layout_width="match_parent" ns0:layout_height="wrap_content" ns0:text="Plugins" ns0:textSize="14sp" ns0:textColor="@color/txt_color" ns0:textStyle="bold" ns0:layout_marginTop="24dp" ns0:layout_marginBottom="8dp" />
+            <TextView ns0:id="@+id/settings_diagnostics_heading" ns0:layout_width="match_parent" ns0:layout_height="wrap_content" ns0:text="@string/plugins_title" ns0:textSize="14sp" ns0:textColor="@color/txt_color" ns0:textStyle="bold" ns0:layout_marginTop="24dp" ns0:layout_marginBottom="8dp" />
             <androidx.cardview.widget.CardView ns0:id="@+id/sett_card11" ns0:layout_width="match_parent" ns0:layout_height="wrap_content" ns0:layout_marginBottom="2dp" ns0:clickable="true" ns0:focusable="true" ns0:foreground="?attr/selectableItemBackground" ns1:cardCornerRadius="8dp" ns1:cardElevation="0dp" ns1:cardBackgroundColor="@color/surface_container">
                 <LinearLayout ns0:layout_width="match_parent" ns0:layout_height="wrap_content" ns0:orientation="vertical" ns0:padding="16dp">
                     <LinearLayout ns0:layout_width="match_parent" ns0:layout_height="wrap_content" ns0:orientation="vertical">

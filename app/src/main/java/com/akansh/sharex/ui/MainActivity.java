@@ -238,12 +238,12 @@ public class MainActivity extends AppCompatActivity {
                     utils.saveStorage(documentId.startsWith("primary:") ? Environment.getExternalStorageDirectory().getAbsolutePath() : removablePath);
                     serverRoot = f.getAbsolutePath();
                     utils.saveRoot(serverRoot);
-                    pushLog("Shared folder changed to " + serverRoot, true);
+                    pushLog(getString(R.string.shared_folder_changed, serverRoot), true);
                     updateRootLabel();
                     restartServer();
                 }catch (Exception e) {
                     Log.d(Constants.LOG_TAG,"Err2: "+e);
-                    showSnackbar("Choose an accessible folder on internal storage or an SD card.");
+                    showSnackbar(getString(R.string.choose_an_accessible_folder_on_internal_storage));
                 }
             }
         }));
@@ -275,7 +275,7 @@ public class MainActivity extends AppCompatActivity {
         plugin_folder_label.setText(R.string.plugin_development_summary);
         String dev_count = rememberedDeviceCount();
         settRemDev.setText(dev_count);
-        settTheme.setText(themesData.getDisplayItem(utils.loadInt(Constants.WEB_INTERFACE_THEME,0)));
+        settTheme.setText(themesData.getDisplayItem(this, utils.loadInt(Constants.WEB_INTERFACE_THEME,0)));
 
         currentTheme = themesData.normalizeIndex(utils.loadInt(Constants.WEB_INTERFACE_THEME,0));
 
@@ -405,7 +405,7 @@ public class MainActivity extends AppCompatActivity {
     // Function For Double Tap Exit
     public void exit() {
         if(exit==0) {
-            Toast.makeText(this,"Press One More Time To Exit!",Toast.LENGTH_LONG).show();
+            Toast.makeText(this,getString(R.string.press_one_more_time_to_exit),Toast.LENGTH_LONG).show();
             Timer myTimer=new Timer();
             myTimer.schedule(new TimerTask() {
                 @Override
@@ -475,7 +475,7 @@ public class MainActivity extends AppCompatActivity {
                 TextView address = findScreenView(R.id.connection_address);
                 if (address != null) address.setText(url);
                 if (scan_url != null) scan_url.setText(url);
-                pushLog("Server running at: "+url,false);
+                pushLog(getString(R.string.server_running_at, url),false);
             }
         }
         View.OnClickListener sharingListener = view -> {
@@ -490,14 +490,14 @@ public class MainActivity extends AppCompatActivity {
             }
             if (!utils.isServiceRunning(ServerService.class)) {
                 if(isValidIP()) {
-                    pushLog("Starting server...", true);
+                    pushLog(getString(R.string.starting_server), true);
                     startServer();
                     changeUI(Constants.SERVER_ON);
                 }else{
-                    showSnackbar("Make sure your hotspot is open or wifi connected...");
+                    showSnackbar(getString(R.string.make_sure_your_hotspot_is_open_or));
                 }
             } else {
-                pushLog("Stopping server...",true);
+                pushLog(getString(R.string.stopping_server),true);
                 stopServer();
                 changeUI(Constants.SERVER_OFF);
             }
@@ -517,9 +517,9 @@ public class MainActivity extends AppCompatActivity {
                     if (status) startIncomingShareIfReady();
                     if(!status) {
                         AlertDialog.Builder builder = new AlertDialog.Builder(MainActivity.this);
-                        builder.setTitle(utils.getSpannableFont("Error"));
-                        builder.setMessage(utils.getSpannableFont("Something went wrong!"));
-                        builder.setPositiveButton("OK", (dialog, id) -> {
+                        builder.setTitle(utils.getSpannableFont(getString(R.string.error_2)));
+                        builder.setMessage(utils.getSpannableFont(getString(R.string.something_went_wrong)));
+                        builder.setPositiveButton(getString(R.string.ok), (dialog, id) -> {
                             dialog.dismiss();
                             finishAffinity();
                         });
@@ -540,9 +540,9 @@ public class MainActivity extends AppCompatActivity {
                     try {
                         progress.setTitle(utils.getSpannableFont(getResources().getString(R.string.app_name)));
                         if(updating) {
-                            progress.setMessage(utils.getSpannableFont("Updating App Content\nPlease Wait..."));
+                            progress.setMessage(utils.getSpannableFont(getString(R.string.updating_app_content_please_wait)));
                         }else{
-                            progress.setMessage(utils.getSpannableFont("Preparing App For First Use\nPlease Wait..."));
+                            progress.setMessage(utils.getSpannableFont(getString(R.string.preparing_app_for_first_use_please_wait)));
                         }
                         progress.setProgressStyle(ProgressDialog.STYLE_SPINNER);
                         progress.setIndeterminate(true);
@@ -589,9 +589,9 @@ public class MainActivity extends AppCompatActivity {
                 }
             } else if (itemId == R.id.feedback) {
                 Intent email = new Intent(Intent.ACTION_SENDTO, Uri.fromParts("mailto", Constants.FEEDBACK_MAIL, null));
-                email.putExtra(Intent.EXTRA_SUBJECT, "ShareX Feedback");
-                email.putExtra(Intent.EXTRA_TEXT, "Any feedback, query or suggestion...");
-                startActivity(Intent.createChooser(email, "Send Feedback"));
+                email.putExtra(Intent.EXTRA_SUBJECT, getString(R.string.sharex_feedback));
+                email.putExtra(Intent.EXTRA_TEXT, getString(R.string.any_feedback_query_or_suggestion));
+                startActivity(Intent.createChooser(email, getString(R.string.send_feedback)));
             } else if (itemId == R.id.about) {
                 showAbout();
             }
@@ -666,8 +666,8 @@ public class MainActivity extends AppCompatActivity {
                 if (address != null) address.setText(url);
                 if (scan_url != null) scan_url.setText(url);
                 changeUI(Constants.SERVER_ON);
-                pushLog("Server started at: "+url,true);
-                showSnackbar("Server started at: "+url);
+                pushLog(getString(R.string.server_started_at, url),true);
+                showSnackbar(getString(R.string.server_started_at, url));
             });
         }else if(action.equals(Constants.ACTION_MSG)) {
             runOnUiThread(() -> pushLog(intent.getStringExtra("msg"),true));
@@ -691,7 +691,6 @@ public class MainActivity extends AppCompatActivity {
     private void setUp_settingsListener() {
         CardView card1 = findScreenView(R.id.sett_card1);
         CardView card2 = findScreenView(R.id.sett_card2);
-        CardView card3 = findScreenView(R.id.sett_card3);
         CardView card6 = findScreenView(R.id.sett_card6);
         CardView card7 = findScreenView(R.id.sett_card7);
         CardView card8 = findScreenView(R.id.sett_card8);
@@ -699,7 +698,6 @@ public class MainActivity extends AppCompatActivity {
         CardView card10 = findScreenView(R.id.sett_card10);
         CardView card11 = findScreenView(R.id.sett_card11);
         CompoundButton settHFCheck = findScreenView(R.id.sett_hideF_checkBox);
-        CompoundButton settRMCheck = findScreenView(R.id.sett_resMod_checkBox);
         CompoundButton settAppsCheck = findScreenView(R.id.sett_apps_checkBox);
         CompoundButton settSslCheck = findScreenView(R.id.sett_ssl_checkBox);
         CompoundButton settPluginDevCheck = findScreenView(R.id.sett_plugin_debug_checkBox);
@@ -712,7 +710,7 @@ public class MainActivity extends AppCompatActivity {
         // App Root Settings
         settResetRoot.setOnClickListener(view -> {
             if(utils.isExternalStorageMounted()) {
-                String[] options = {"Internal Storage","SD Card"};
+                String[] options = {getString(R.string.internal_storage),getString(R.string.sd_card)};
                 String[] storages = {Environment.getExternalStorageDirectory().getAbsolutePath(),utils.getSDCardRoot()};
                 com.google.android.material.dialog.MaterialAlertDialogBuilder builder = new com.google.android.material.dialog.MaterialAlertDialogBuilder(MainActivity.this);
                 builder.setTitle(R.string.shared_root_title);
@@ -720,21 +718,21 @@ public class MainActivity extends AppCompatActivity {
                 builder.setSingleChoiceItems(options, storageChoice, (dialog, which) -> {
                     storageChoice = which;
                 });
-                builder.setPositiveButton("Set", (dialog, which) -> {
+                builder.setPositiveButton(getString(R.string.set), (dialog, which) -> {
                     dialog.dismiss();
                     String selectedRoot = storages[storageChoice];
                     if (selectedRoot == null || !new File(selectedRoot).isDirectory() || !new File(selectedRoot).canRead()) {
-                        showSnackbar("Selected storage is unavailable.");
+                        showSnackbar(getString(R.string.selected_storage_is_unavailable));
                         return;
                     }
                     utils.saveStorage(storages[storageChoice]);
                     serverRoot = storages[storageChoice];
                     utils.saveRoot(serverRoot);
-                    pushLog("Shared folder changed to " + serverRoot, true);
+                    pushLog(getString(R.string.shared_folder_changed, serverRoot), true);
                     updateRootLabel();
                     restartServer();
                 });
-                builder.setNegativeButton("Cancel", (dialog, which) -> {
+                builder.setNegativeButton(getString(R.string.cancel), (dialog, which) -> {
                     dialog.dismiss();
                 });
                 builder.show();
@@ -742,7 +740,7 @@ public class MainActivity extends AppCompatActivity {
                 utils.saveStorage(Environment.getExternalStorageDirectory().getAbsolutePath());
                 serverRoot = Environment.getExternalStorageDirectory().getAbsolutePath();
                 utils.saveRoot(serverRoot);
-                pushLog("Shared folder changed to " + serverRoot, true);
+                pushLog(getString(R.string.shared_folder_changed, serverRoot), true);
                 updateRootLabel();
                 restartServer();
             }
@@ -751,7 +749,7 @@ public class MainActivity extends AppCompatActivity {
             try {
                 Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);
                 i.addCategory(Intent.CATEGORY_DEFAULT);
-                Intent fIntent = Intent.createChooser(i, "Choose folder to share");
+                Intent fIntent = Intent.createChooser(i, getString(R.string.choose_folder_to_share));
                 rootFolderPickerResultLauncher.launch(fIntent);
             }catch (Exception e) {
                 Log.d(Constants.LOG_TAG,e.toString());
@@ -767,14 +765,6 @@ public class MainActivity extends AppCompatActivity {
         });
         card2.setOnClickListener(v -> settHFCheck.setChecked(!settHFCheck.isChecked()));
 
-        // Restrict Modification Settings
-        settRMCheck.setChecked(utils.loadSetting(Constants.RESTRICT_MODIFY));
-        settRMCheck.setOnCheckedChangeListener((compoundButton, b) -> {
-            utils.saveSetting(Constants.RESTRICT_MODIFY,b);
-            restartServer();
-        });
-        card3.setOnClickListener(v -> settRMCheck.setChecked(!settRMCheck.isChecked()));
-
         // Inspect remembered browsers before removing one or all.
         card6.setOnClickListener(v -> RememberedDevicesDialog.show(this, deviceManager, () -> {
             if (settRemDev != null) settRemDev.setText(rememberedDeviceCount());
@@ -785,16 +775,16 @@ public class MainActivity extends AppCompatActivity {
             ThemePickerDialog.show(this, utils.loadInt(Constants.WEB_INTERFACE_THEME, 0), selected -> {
                 currentTheme = selected;
                 utils.saveInt(Constants.WEB_INTERFACE_THEME, currentTheme);
-                settTheme.setText(themesData.getDisplayItem(currentTheme));
+                settTheme.setText(themesData.getDisplayItem(this, currentTheme));
             });
         });
 
         // Sharex Port Settings
-        settPort.setText("Port: "+utils.loadInt(Constants.SERVER_PORT,Constants.SERVER_PORT_DEFAULT));
+        settPort.setText(getString(R.string.server_port_value, utils.loadInt(Constants.SERVER_PORT, Constants.SERVER_PORT_DEFAULT)));
         card8.setOnClickListener(v-> {
             AlertDialog.Builder builder = new AlertDialog.Builder(MainActivity.this);
-            builder.setTitle("ShareX Port:");
-            builder.setMessage("Please enter a port number between 1024 and 65534. The next port is used for plugin WebSockets.");
+            builder.setTitle(getString(R.string.sharex_port));
+            builder.setMessage(getString(R.string.please_enter_a_port_number_between_1024));
             TextInputLayout textInputLayout = new TextInputLayout(MainActivity.this);
             textInputLayout.setPadding(getResources().getDimensionPixelOffset(R.dimen.dp_19),0,getResources().getDimensionPixelOffset(R.dimen.dp_19),0);
             final EditText input = new EditText(MainActivity.this);
@@ -802,21 +792,21 @@ public class MainActivity extends AppCompatActivity {
             input.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_VARIATION_NORMAL);
             textInputLayout.addView(input);
             builder.setView(textInputLayout);
-            builder.setPositiveButton("Set", (dialog, which) -> {
+            builder.setPositiveButton(getString(R.string.set), (dialog, which) -> {
                 if(input.getText().toString().length()>0) {
                     int port = Integer.parseInt(input.getText().toString());
                     if(port >= 1024 && port <= 65534) {
                         utils.saveInt(Constants.SERVER_PORT, port);
-                        settPort.setText("Port: " + port);
-                        Toast.makeText(MainActivity.this, "ShareX port changed to " + port, Toast.LENGTH_LONG).show();
+                        settPort.setText(getString(R.string.server_port_value, port));
+                        Toast.makeText(MainActivity.this, getString(R.string.server_port_changed, port), Toast.LENGTH_LONG).show();
                         dialog.dismiss();
                         restartServer();
                     }else{
-                        Toast.makeText(MainActivity.this, "Please enter a valid port number", Toast.LENGTH_LONG).show();
+                        Toast.makeText(MainActivity.this, getString(R.string.please_enter_a_valid_port_number), Toast.LENGTH_LONG).show();
                     }
                 }
             });
-            builder.setNegativeButton("Cancel", (dialog, which) -> {
+            builder.setNegativeButton(getString(R.string.cancel), (dialog, which) -> {
                 dialog.dismiss();
             });
             builder.show();
@@ -903,7 +893,7 @@ public class MainActivity extends AppCompatActivity {
             return;
         }
         if (!utils.isServiceRunning(ServerService.class) || url.isEmpty()) {
-            showSnackbar("Start ShareX first!");
+            showSnackbar(getString(R.string.start_sharex_first));
             return;
         }
         com.akansh.sharex.server.PluginDevelopment development =
@@ -919,7 +909,7 @@ public class MainActivity extends AppCompatActivity {
                 .setView(details)
                 .setPositiveButton(R.string.plugin_development_copy, (dialog, which) -> {
                     ClipboardManager clipboard = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
-                    clipboard.setPrimaryClip(ClipData.newPlainText("ShareX development connection", connection));
+                    clipboard.setPrimaryClip(ClipData.newPlainText(getString(R.string.sharex_development_connection), connection));
                     showSnackbar(getString(R.string.plugin_development_copied));
                 })
                 .setNeutralButton(R.string.plugin_development_rotate, (dialog, which) -> {
@@ -947,10 +937,10 @@ public class MainActivity extends AppCompatActivity {
     private void copyConnectionAddress() {
         if (!url.isEmpty()) {
             ClipboardManager clipboard = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
-            clipboard.setPrimaryClip(ClipData.newPlainText("ShareX address", url));
-            showSnackbar("Sharing address copied");
+            clipboard.setPrimaryClip(ClipData.newPlainText(getString(R.string.sharex_address), url));
+            showSnackbar(getString(R.string.sharing_address_copied));
         } else {
-            showSnackbar("Start sharing to get an address");
+            showSnackbar(getString(R.string.start_sharing_to_get_an_address));
         }
     }
 
@@ -958,11 +948,11 @@ public class MainActivity extends AppCompatActivity {
         if (!url.isEmpty()) {
             Intent sharingIntent = new Intent(Intent.ACTION_SEND);
             sharingIntent.setType("text/plain");
-            sharingIntent.putExtra(Intent.EXTRA_SUBJECT, "ShareX connection");
+            sharingIntent.putExtra(Intent.EXTRA_SUBJECT, getString(R.string.sharex_connection));
             sharingIntent.putExtra(Intent.EXTRA_TEXT, url);
-            startActivity(Intent.createChooser(sharingIntent, "Share connection address"));
+            startActivity(Intent.createChooser(sharingIntent, getString(R.string.cd_share_address)));
         } else {
-            showSnackbar("Start sharing to get an address");
+            showSnackbar(getString(R.string.start_sharing_to_get_an_address));
         }
     }
 
@@ -970,13 +960,13 @@ public class MainActivity extends AppCompatActivity {
         if(utils.isServiceRunning(ServerService.class)) {
             changeUI(Constants.SERVER_OFF);
             stopServer();
-            pushLog("Restarting server...", true);
+            pushLog(getString(R.string.restarting_server), true);
             new Handler().postDelayed(() -> {
                 if(isValidIP()) {
                     startServer();
                     changeUI(Constants.SERVER_ON);
                 }else{
-                    showSnackbar("Make sure your hotspot is open or wifi connected...");
+                    showSnackbar(getString(R.string.make_sure_your_hotspot_is_open_or));
                 }
             }, 2000);
         }
@@ -1174,12 +1164,11 @@ public class MainActivity extends AppCompatActivity {
             lastSampleTime = now; lastSent = snapshot.sent; lastReceived = snapshot.received;
             ((TextView) findScreenView(R.id.send_speed)).setText(formatBytes((long) sending) + "/s");
             ((TextView) findScreenView(R.id.receive_speed)).setText(formatBytes((long) receiving) + "/s");
-            findScreenView(R.id.transfer_graph).setContentDescription("Sending " + formatBytes((long) sending)
-                    + " per second, receiving " + formatBytes((long) receiving) + " per second");
+            findScreenView(R.id.transfer_graph).setContentDescription(getString(R.string.transfer_graph_description, formatBytes((long) sending), formatBytes((long) receiving)));
         }
-        ((TextView) findScreenView(R.id.session_totals)).setText(formatBytes(snapshot.sent) + " sent \u00b7 " + formatBytes(snapshot.received) + " received");
+        ((TextView) findScreenView(R.id.session_totals)).setText(getString(R.string.transfer_session_totals, formatBytes(snapshot.sent), formatBytes(snapshot.received)));
         ((TextView) findScreenView(R.id.activity_state)).setText(snapshot.activeCount > 0
-                ? snapshot.activeCount + (snapshot.activeCount == 1 ? " active transfer" : " active transfers") : "Waiting for a transfer");
+                ? getResources().getQuantityString(R.plurals.active_transfers, snapshot.activeCount, snapshot.activeCount) : getString(R.string.waiting_for_a_transfer));
         View transfer = findScreenView(R.id.active_transfer_card);
         ProgressBar progress = findScreenView(R.id.progressBar);
         TextView description = findScreenView(R.id.transfer_progress_label);
@@ -1193,7 +1182,7 @@ public class MainActivity extends AppCompatActivity {
         } else if (snapshot.completedAt > 0 && now - snapshot.completedAt < 1500) {
             transfer.setVisibility(View.VISIBLE);
             progress.setIndeterminate(false); progress.setProgress(100);
-            description.setText("Transfer complete");
+            description.setText(getString(R.string.transfer_completed));
         } else transfer.setVisibility(View.GONE);
     }
 
@@ -1262,7 +1251,7 @@ public class MainActivity extends AppCompatActivity {
         try {
             (media ? gallerySelectorActivityResultLauncher : mutipleFilesActivityResultLauncher).launch(intent);
         } catch (android.content.ActivityNotFoundException e) {
-            showSnackbar("No file picker available on this device");
+            showSnackbar(getString(R.string.no_file_picker_available_on_this_device));
         }
     }
 
@@ -1276,7 +1265,7 @@ public class MainActivity extends AppCompatActivity {
         preparingSelection = true;
         findScreenView(R.id.select_files_btn).setEnabled(false);
         findScreenView(R.id.select_media_btn).setEnabled(false);
-        ((TextView) findScreenView(R.id.selected_files_summary)).setText("Preparing selected files...");
+        ((TextView) findScreenView(R.id.selected_files_summary)).setText(getString(R.string.preparing_selected_files));
         long session = PrivateSelection.currentSession();
         PrivateSelection.IO.execute(() -> {
             try {
@@ -1298,7 +1287,7 @@ public class MainActivity extends AppCompatActivity {
         int padding = Math.round(24 * getResources().getDisplayMetrics().density);
         content.setPadding(padding, padding, padding, padding);
         TextView heading = new TextView(this);
-        heading.setText("Selected files"); heading.setTextSize(22);
+        heading.setText(getString(R.string.selected_files)); heading.setTextSize(22);
         heading.setTextColor(getColor(R.color.txt_color)); content.addView(heading);
         android.widget.ScrollView scroll = new android.widget.ScrollView(this);
         android.widget.LinearLayout list = new android.widget.LinearLayout(this);
@@ -1311,7 +1300,7 @@ public class MainActivity extends AppCompatActivity {
             name.setTextColor(getColor(R.color.txt_color));
             row.addView(name, new android.widget.LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
             com.google.android.material.button.MaterialButton remove = new com.google.android.material.button.MaterialButton(this, null, com.google.android.material.R.attr.borderlessButtonStyle);
-            remove.setText("Remove"); remove.setAllCaps(false);
+            remove.setText(getString(R.string.remembered_devices_remove)); remove.setAllCaps(false);
             remove.setOnClickListener(v -> {
                 remove.setEnabled(false);
                 PrivateSelection.IO.execute(() -> {
@@ -1384,9 +1373,9 @@ public class MainActivity extends AppCompatActivity {
         }
         updateGraphVisibility();
         TextView drawerStatus = ((NavigationView) findScreenView(R.id.navigationView)).getHeaderView(0).findViewById(R.id.drawer_server_status);
-        if (drawerStatus != null) drawerStatus.setText(sharing ? "Sharing is running" : "Sharing is off");
+        if (drawerStatus != null) drawerStatus.setText(sharing ? getString(R.string.sharing_is_running) : getString(R.string.sharing_is_off));
         View light = findScreenView(R.id.sharing_light);
-        ((TextView) findScreenView(R.id.sharing_light_label)).setText(sharing ? "LIVE" : "READY WHEN YOU ARE");
+        ((TextView) findScreenView(R.id.sharing_light_label)).setText(sharing ? getString(R.string.live) : getString(R.string.ready_when_you_are));
         light.setVisibility(sharing ? View.VISIBLE : View.INVISIBLE);
         if (sharing && statusPulse == null && android.animation.ValueAnimator.areAnimatorsEnabled()) {
             statusPulse = android.animation.ObjectAnimator.ofFloat(light, "alpha", 1f, 0.45f, 1f);

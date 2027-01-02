@@ -20,7 +20,12 @@ import com.akansh.sharex.R;
 
 
 
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeParseException;
+import java.time.format.FormatStyle;
 import java.util.ArrayList;
+import java.util.Locale;
 
 public class TransferHistoryAdapter extends RecyclerView.Adapter<TransferHistoryAdapter.HistHolder> {
 
@@ -28,6 +33,10 @@ public class TransferHistoryAdapter extends RecyclerView.Adapter<TransferHistory
     Context ctx;
     LayoutInflater inflater;
     ArrayList<HistoryItem> historyItems;
+    private static final DateTimeFormatter STORED_DATE_TIME =
+            DateTimeFormatter.ofPattern("dd/MM/uuuu h:mm a", Locale.ENGLISH);
+    private final DateTimeFormatter displayDate;
+    private final DateTimeFormatter displayTime;
 
     public interface HistoryActionListener {
         void onClickItem(View v, int position);
@@ -39,6 +48,9 @@ public class TransferHistoryAdapter extends RecyclerView.Adapter<TransferHistory
         inflater= LayoutInflater.from(ctx);
         this.ctx = ctx;
         this.historyItems = hItems;
+        Locale locale = ctx.getResources().getConfiguration().getLocales().get(0);
+        displayDate = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale);
+        displayTime = DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(locale);
     }
 
     public class HistHolder extends RecyclerView.ViewHolder {
@@ -92,11 +104,11 @@ public class TransferHistoryAdapter extends RecyclerView.Adapter<TransferHistory
         int glyph;
         String label;
         switch (category) {
-            case "image": glyph = R.drawable.ic_archive_image; label = "Image"; break;
-            case "video": glyph = R.drawable.ic_archive_video; label = "Video"; break;
-            case "audio": glyph = R.drawable.ic_archive_audio; label = "Audio"; break;
-            case "document": glyph = R.drawable.ic_archive_document; label = "Document"; break;
-            default: glyph = R.drawable.ic_archive_file; label = "File";
+            case "image": glyph = R.drawable.ic_archive_image; label = ctx.getString(R.string.image); break;
+            case "video": glyph = R.drawable.ic_archive_video; label = ctx.getString(R.string.video); break;
+            case "audio": glyph = R.drawable.ic_archive_audio; label = ctx.getString(R.string.audio); break;
+            case "document": glyph = R.drawable.ic_archive_document; label = ctx.getString(R.string.document); break;
+            default: glyph = R.drawable.ic_archive_file; label = ctx.getString(R.string.file);
         }
         boolean receiving = historyItem.getItem_type() == Constants.ITEM_TYPE_RECEIVED;
         int color = ctx.getColor(receiving ? R.color.receive_accent : R.color.accent_blue);
@@ -104,13 +116,22 @@ public class TransferHistoryAdapter extends RecyclerView.Adapter<TransferHistory
         holder.imageView_icon.setColorFilter(color);
         holder.directionIcon.setImageResource(receiving ? R.drawable.ic_archive_received : R.drawable.ic_archive_sent);
         holder.directionIcon.setColorFilter(color);
-        holder.directionIcon.setContentDescription(receiving ? "Received" : "Sent");
-        holder.direction.setText(receiving ? "RECEIVED" : "SENT");
+        holder.directionIcon.setContentDescription(receiving ? ctx.getString(R.string.transfer_received) : ctx.getString(R.string.transfer_sent));
+        holder.direction.setText(receiving ? ctx.getString(R.string.received) : ctx.getString(R.string.sent));
         holder.direction.setTextColor(color);
         holder.textView_type.setText(label + " · " + historyItem.getSize());
-        holder.textView_dt_stamp.setText(historyItem.getDate() + "\n" + historyItem.getTime());
-        holder.imageButton_share.setContentDescription("Share " + historyItem.getFile_name());
-        holder.imageButton_del.setContentDescription("Remove transfer record or delete " + historyItem.getFile_name());
+        holder.textView_dt_stamp.setText(historyDateTime(historyItem));
+        holder.imageButton_share.setContentDescription(ctx.getString(R.string.history_share_file, historyItem.getFile_name()));
+        holder.imageButton_del.setContentDescription(ctx.getString(R.string.history_remove_or_delete, historyItem.getFile_name()));
+    }
+
+    private String historyDateTime(HistoryItem item) {
+        try {
+            LocalDateTime timestamp = LocalDateTime.parse(item.getDate() + " " + item.getTime(), STORED_DATE_TIME);
+            return displayDate.format(timestamp) + "\n" + displayTime.format(timestamp);
+        } catch (DateTimeParseException exception) {
+            return item.getDate() + "\n" + item.getTime();
+        }
     }
 
     @NonNull

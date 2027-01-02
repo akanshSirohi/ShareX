@@ -20,6 +20,7 @@ import com.bumptech.glide.Glide;
 import com.bumptech.glide.load.engine.DiskCacheStrategy;
 import com.bumptech.glide.request.target.Target;
 
+import org.json.JSONException;
 import org.json.JSONObject;
 import java.io.BufferedReader;
 import java.io.ByteArrayOutputStream;
@@ -143,6 +144,15 @@ public class ServerUtils {
                 .put("storageTotal", total).put("storageFree", available).put("storageUsed", Math.max(0, total - available))
                 .put("connected", SharingSession.isRunning())
                 .put("sessionElapsedMs", SharingSession.elapsed(android.os.SystemClock.elapsedRealtime()));
+    }
+
+    public JSONObject getGuestPortalState() throws JSONException {
+        return new JSONObject().put("downloadOnly", true)
+                .put("privateMode", utils.loadSetting(Constants.PRIVATE_MODE))
+                .put("restrictModify", true)
+                .put("appsAllowed", false)
+                .put("theme", new ThemesData().getPrefix(utils.loadInt(Constants.WEB_INTERFACE_THEME, 0)))
+                .put("connected", SharingSession.isRunning());
     }
 
     public String getPluginsList() {

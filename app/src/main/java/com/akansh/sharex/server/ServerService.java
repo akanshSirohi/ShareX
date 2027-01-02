@@ -15,6 +15,7 @@ import android.widget.Toast;
 
 import androidx.annotation.Nullable;
 import androidx.core.app.NotificationCompat;
+import androidx.core.content.ContextCompat;
 
 import com.akansh.sharex.ui.MainActivity;
 import com.akansh.sharex.R;
@@ -34,7 +35,7 @@ public class ServerService extends Service {
 
     @Override public void onCreate() {
         super.onCreate();
-        showForegroundNotification("Preparing local file sharing…");
+        showForegroundNotification(localizedString(R.string.preparing_local_file_sharing));
     }
 
     @Nullable
@@ -46,7 +47,7 @@ public class ServerService extends Service {
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
         if (intent != null && ACTION_REFRESH_NOTIFICATION.equals(intent.getAction())) {
-            if (webServer != null) showForegroundNotification("Running At: " + utils.loadString(Constants.SERVER_URL));
+            if (webServer != null) showForegroundNotification(localizedString(R.string.notification_running_at, utils.loadString(Constants.SERVER_URL)));
             return START_STICKY;
         }
         if(intent == null || intent.getAction() == null) {
@@ -67,7 +68,7 @@ public class ServerService extends Service {
                 String url = prefix + webServer.getHostname() + ":" + webServer.getListeningPort();
                 sendLog(Constants.ACTION_URL, "url", url);
                 utils.saveString(Constants.SERVER_URL, url);
-                showForegroundNotification("Running At: " + url);
+                showForegroundNotification(localizedString(R.string.notification_running_at, url));
                 PluginDevelopment development = new PluginDevelopment(this);
                 development.token();
                 webServerSocket = new WebServerSocket(port + 1, this, webServer::isAuthorized,
@@ -75,8 +76,8 @@ public class ServerService extends Service {
                 webServerSocket.start();
             } catch (Exception e) {
                 SharingSession.stop();
-                Toast.makeText(this, "Server Error: " + e.getMessage(), Toast.LENGTH_LONG).show();
-                sendLog(Constants.ACTION_MSG,"msg","Try to change ShareX port");
+                Toast.makeText(this, localizedString(R.string.server_error_detail, e.getMessage()), Toast.LENGTH_LONG).show();
+                sendLog(Constants.ACTION_MSG,"msg",localizedString(R.string.try_to_change_sharex_port));
                 stopForeground(true);
                 stopSelf();
             }
@@ -109,10 +110,14 @@ public class ServerService extends Service {
         }
         PrivateSelection.endSession(this);
         sendLog(Constants.ACTION_UPDATE_UI_STOP, "", "");
-        sendLog(Constants.ACTION_MSG,"msg","Server Stopped!");
+        sendLog(Constants.ACTION_MSG,"msg",localizedString(R.string.server_stopped));
         utils.clearTemp();
         utils.clearThumbs();
         super.onDestroy();
+    }
+
+    private String localizedString(int resourceId, Object... arguments) {
+        return ContextCompat.getContextForLanguage(this).getString(resourceId, arguments);
     }
 
     public void sendLog(String action,String key,String value) {
@@ -156,16 +161,16 @@ public class ServerService extends Service {
 
         if(Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             String NOTIFICATION_CHANNEL_ID = getPackageName();
-            String channelName = getString(R.string.app_name);
+            String channelName = localizedString(R.string.app_name);
             NotificationChannel chan = new NotificationChannel(NOTIFICATION_CHANNEL_ID, channelName, NotificationManager.IMPORTANCE_HIGH);
             chan.setLightColor(Color.BLUE);
             chan.setLockscreenVisibility(Notification.VISIBILITY_PRIVATE);
             NotificationManager manager = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
             assert manager != null;
             manager.createNotificationChannel(chan);
-            String cTitle=getString(R.string.app_name)+" is running...";
+            String cTitle=localizedString(R.string.notification_running, localizedString(R.string.app_name));
             if(utils.loadSetting(Constants.PRIVATE_MODE)) {
-                cTitle=getString(R.string.app_name)+" is running in private mode...";
+                cTitle=localizedString(R.string.notification_private_running, localizedString(R.string.app_name));
             }
             NotificationCompat.Builder notificationBuilder = new NotificationCompat.Builder(this, NOTIFICATION_CHANNEL_ID);
             Notification notification = notificationBuilder.setOngoing(true)
@@ -178,17 +183,17 @@ public class ServerService extends Service {
                     .setWhen(System.currentTimeMillis())
                     .setPriority(NotificationCompat.PRIORITY_LOW)
                     .setCategory(Notification.CATEGORY_SERVICE)
-                    .addAction(R.drawable.ic_xmark,"Stop", pStopSelf)
+                    .addAction(R.drawable.ic_xmark,localizedString(R.string.stop), pStopSelf)
                     .build();
             startForeground(NOTIFICATION_ID, notification);
         }else {
             Notification notification = new Notification.Builder(getApplicationContext())
                     .setSmallIcon(R.drawable.ic_notification)
-                    .setContentTitle(getString(R.string.app_name)+" is running...")
+                    .setContentTitle(localizedString(R.string.notification_running, localizedString(R.string.app_name)))
                     .setContentText(contentText)
                     .setContentIntent(contentIntent)
                     .setWhen(System.currentTimeMillis())
-                    .addAction(R.drawable.ic_xmark,"Stop", pStopSelf)
+                    .addAction(R.drawable.ic_xmark,localizedString(R.string.stop), pStopSelf)
                     .build();
             startForeground(NOTIFICATION_ID, notification);
         }

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sharing_home_hint">Comparte archivos con dispositivos conectados a la misma red Wi-Fi.</string>
+    <plurals name="files_selected">
+        <item quantity="one">%d archivo seleccionado</item>
+        <item quantity="other">%d archivos seleccionados</item>
+    </plurals>
+    <plurals name="files_ready">
+        <item quantity="one">%d archivo listo para compartir</item>
+        <item quantity="other">%d archivos listos para compartir</item>
+    </plurals>
+</resources>

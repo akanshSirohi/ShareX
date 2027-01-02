@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="intro_title_1">Ваши файлы на любом устройстве</string>
+    <string name="intro_title_2">Делитесь файлами по локальной сети</string>
+    <string name="intro_title_3">Выберите, чем хотите поделиться</string>
+    <string name="intro_title_4">Достаточно браузера</string>
+    <string name="intro_title_5">Настройте ShareX перед началом работы</string>
+    <string name="intro_title_6">Готово к обмену</string>
+    <string name="intro_description_1">ShareX позволяет быстро обмениваться файлами по локальной сети.</string>
+    <string name="intro_description_2">Подключите оба устройства к одной сети Wi-Fi или используйте точку доступа телефона.</string>
+    <string name="intro_description_3">Откройте доступ к папке, корню хранилища или выбранным файлам.</string>
+    <string name="intro_description_4">Просматривайте файлы, открывайте медиа и передавайте файлы между устройствами.</string>
+    <string name="intro_description_5">ShareX запрашивает разрешение, когда оно нужно для выбранной функции.</string>
+    <string name="intro_description_6">Выберите папку, включите общий доступ и откройте страницу на другом устройстве.</string>
+    <string name="intro_details_1">Файлы передаются напрямую между телефоном и браузером поблизости, без облачной загрузки.\n\nУчётная запись не нужна. Работает на Windows, Mac, Linux и других телефонах.</string>
+    <string name="intro_details_2">Нажмите «Начать обмен» в ShareX, чтобы открыть сеанс.\n\nОтсканируйте QR-код или введите адрес общего доступа в браузере другого устройства.</string>
+    <string name="intro_details_3">Откройте «Общая папка» в настройках и выберите папку или корень хранилища.\n\nВ приватном режиме браузеру доступны только выбранные вами файлы.</string>
+    <string name="intro_details_4">Просматривайте изображения, аудио, видео и поддерживаемые документы перед скачиванием.\n\nВыберите тему браузера в приложении. На веб-странице можно включить светлую или тёмную тему.</string>
+    <string name="intro_details_5">Разрешите доступ к файлам, чтобы ShareX мог просматривать выбранные папки.\n\nПодтверждайте новые браузеры на телефоне. Запоминайте только доверенные устройства.</string>
+    <string name="intro_details_6">Во время обмена держите оба устройства в одной локальной сети.\n\nКогда закончите, нажмите «Остановить», чтобы завершить сеанс.</string>
+    <string name="intro_next">Далее</string>
+    <string name="intro_back">Назад</string>
+    <string name="intro_start">Начать</string>
+    <string name="intro_progress">%1$d из %2$d</string>
+    <string name="shared_folder_choose">Выбрать папку</string>
+    <string name="shared_folder_reset">Корень хранилища</string>
+    <string name="shared_root_title">Открыть доступ к корню хранилища</string>
+    <string name="shared_root_hint">Выберите корень хранилища для общего доступа. Средство выбора папок Android не позволяет выбирать корень.</string>
+    <string name="theme_picker_title">Тема страницы общего доступа</string>
+    <string name="theme_picker_hint">Выберите внешний вид страницы в браузере. У каждой темы есть светлый и тёмный режимы.</string>
+    <string name="theme_picker_apply">Применить тему</string>
+</resources>

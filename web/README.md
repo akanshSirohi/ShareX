@@ -13,17 +13,17 @@ npm run build
 npm run copy:assets
 ```
 
-`npm run build` writes `web/out/`. The separate copy script creates `app/src/main/assets/sharex_web_v4_8.zip` with the complete export, including `_next/`, and removes older portal archives and loose build folders. Fonts and other Android assets are preserved. `npm run build:assets` runs both steps. Archive entries are sorted with fixed timestamps, so unchanged exports produce identical archives.
+`npm run build` writes `web/out/`. The separate copy script packages the complete export, including `_next/`, in a versioned ZIP under `app/src/main/assets/` and removes older portal archives and loose build folders. Fonts and other Android assets are preserved. `npm run build:assets` runs both steps. Archive entries are sorted with fixed timestamps, so unchanged exports produce identical archives.
 
 The checked-in ZIP allows Android builds without Node.js. Rebuild and package after changing portal source. Gradle checks the archive's index and version manifest. Each APK assembly verifies that the complete ZIP is packaged with identical content.
 
 ## Folder versions
 
-Set `assetFolder` in `web-ui.json` to a new folder such as `sharex_web_v4_8`, then run `npm run build:assets`. The folder name is the version key. Gradle uses the same value to generate `BuildConfig.WEB_INTERFACE_DIR`; Java constants use that generated value. No Java version constants need manual edits.
+Set `assetFolder` in `web-ui.json` to a new folder such as `sharex_web_v4_16`, then run `npm run build:assets`. The folder name is the version key. Gradle uses the same value to generate `BuildConfig.WEB_INTERFACE_DIR`, which supplies the version to Java.
 
 Browser approval and optional passwords are enforced by the Android server on every API, file, upload, and plugin request. The portal first requests approval on the phone, then asks for a password if enabled. Password sessions use an HttpOnly, SameSite=Strict cookie with a fixed expiry (24 hours by default); browsing does not extend expiry. Password or policy changes invalidate existing sessions. The remembered-browser exemption requires permanent approval of a server-issued browser secret, not a browser-supplied ID. Older remembered browsers require one fresh approval. Enable SSL in Android Settings to encrypt passwords and cookies in transit.
 
-On release launches, a missing version directory triggers installation. Debug launches refresh the installed export every time, even when the version stays the same. Installation deletes old web UI directories first, then extracts the ZIP into the new version directory in internal storage. A completion marker is written only after extraction and manifest validation. Failed extraction removes the incomplete directory; interrupted extraction retries on the next launch. Restart the Android app after installing a rebuilt APK to refresh its portal.
+On startup, ShareX installs the bundled Web UI when the expected version is missing or its installation is incomplete. Debug refresh is disabled by default. The `debugWebUI` flag in `WebInterfaceSetup` can force a refresh on every launch during development. Installation deletes old Web UI directories before extracting the ZIP into internal storage. ShareX writes a completion marker after extraction and manifest validation. A failed or interrupted installation retries on the next launch.
 
 ## Development
 
@@ -38,6 +38,8 @@ Open `http://localhost:3000`. The development-only proxy forwards `/ShareX`, upl
 
 ## Appearance
 
+The portal uses the Android app's current language when it opens, including on the approval and password screens. A standalone export uses the browser language. English is the fallback when a portal translation is unavailable.
+
 Choose **Default**, **Zen Inspired**, **2077**, **hex**, **Purple Rain**, **Light Green**, or **Claude +** in the Android app's web interface theme setting. The portal follows the device setting and checks for changes every 15 seconds. Theme selection is not available in the browser. The browser always provides a light/dark switch and remembers that preference locally.
 
 Zen Inspired uses the light and dark tokens from [Bikash's tweakcn theme](https://tweakcn.com/themes/cmlm03etv000204lh15608kec). The default uses shadcn's neutral tokens. The additional presets use the supplied tokens from [2077](https://tweakcn.com/themes/cmlecx2br000004if3m471xxd), [hex](https://tweakcn.com/themes/cmninq0c3000604l25wvb3xgh), [Purple Rain](https://tweakcn.com/themes/cmlh0vbnd000004l112kx8a0l), [Light Green](https://tweakcn.com/themes/cmlhfpjhw000004l4f4ax3m7z), and [Claude +](https://tweakcn.com/themes/cmdght103000n04lh3e2ae93r). These themes ship locally with no network request at runtime.
@@ -50,7 +52,7 @@ Uploads include their destination in the request rather than relying on another 
 
 Select files or use a row menu to **Copy to…** or **Move to…**. The destination picker lists device folders. Background jobs report progress through `fileOperationStatus`. Folder copies are recursive, include empty files, and preserve modification dates. Copy collisions get names such as `report (copy).pdf`; move collisions fail without overwriting. Moving a folder into itself or a descendant is rejected. Private mode and restricted modification disable both actions. Symbolic links are rejected. Moves use the filesystem's move operation; destinations on a different filesystem may fail safely.
 
-Switch between list and grid with the view controls; the browser remembers the choice. Both views keep selection, right-click menus, and file actions. About displays the folder version as `v4.6` and the author on a separate line. The device button opens storage usage, battery/charging, connection status, and the current sharing-session duration. Android supplies storage and monotonic session time; stopping or restarting sharing resets the session.
+Switch between list and grid with the view controls; the browser remembers the choice. Both views keep selection, right-click menus, and file actions. Sort by Type to group files by category. Folders stay at the top. About displays the folder version as `v4.6` and the author on a separate line. The device button opens storage usage, battery/charging, connection status, and the current sharing-session duration. Android supplies storage and monotonic session time; stopping or restarting sharing resets the session.
 
 Right-click a file or folder for the same actions. Right-clicking an already selected row keeps the selection and offers bulk actions. The selected-file toolbar stays visible while scrolling.
 

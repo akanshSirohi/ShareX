@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="files_selected">
+        <item quantity="one">%d फ़ाइल चुनी गई</item>
+        <item quantity="other">%d फ़ाइलें चुनी गईं</item>
+    </plurals>
+    <plurals name="files_ready">
+        <item quantity="one">%d फ़ाइल शेयर करने के लिए तैयार है</item>
+        <item quantity="other">%d फ़ाइलें शेयर करने के लिए तैयार हैं</item>
+    </plurals>
+    <string name="sharing_home_hint">एक ही Wi-Fi नेटवर्क पर मौजूद डिवाइसों के साथ फ़ाइलें शेयर करें।</string>
+</resources>

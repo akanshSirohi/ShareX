@@ -101,6 +101,120 @@ public class WebAuthenticationTest {
             assertFalse(handler.isAuthorized(request));
         } finally { handler.shutdown(); context.clean(); }
     }
+
+    @Test public void downloadApprovalCanBeDisabledWithoutGrantingDeviceAccess() throws Exception {
+        IsolatedContext context = new IsolatedContext();
+        Utils utils = new Utils(context);
+        WebRequestHandler handler = new WebRequestHandler(context, utils, new ServerUtils(context));
+        File folder = Files.createTempDirectory(context.getCacheDir().toPath(), "download-approval-").toFile();
+        Files.write(new File(folder, "sample.txt").toPath(), "sample".getBytes(StandardCharsets.UTF_8));
+        handler.setRoot(folder.getAbsolutePath());
+        String secret = WebSecurity.randomToken();
+        String cookie = "sx_browser=" + secret;
+        String state = "/ShareX?action=getState";
+        try (DeviceManager devices = new DeviceManager(context)) {
+            assertStatus(handler, HttpMethod.GET, state, cookie, 401);
+            utils.saveInt(Constants.WEB_ACCESS_MODE, Constants.WEB_ACCESS_READ_ONLY);
+            assertBody(handler, HttpMethod.GET, "/ShareX?action=auth", "", "true");
+            assertBody(handler, HttpMethod.GET, "/ShareX?action=auth", cookie, "true");
+            FullHttpResponse response = send(handler, HttpMethod.GET, state, cookie, "");
+            try {
+                assertEquals(200, response.status().code());
+                assertTrue(response.content().toString(StandardCharsets.UTF_8).contains("\"downloadOnly\":true"));
+            } finally { response.release(); }
+            assertStatus(handler, HttpMethod.HEAD, state, "", 200);
+            assertStatus(handler, HttpMethod.GET, "/ShareX?action=listFiles&location=", cookie, 200);
+            assertStatus(handler, HttpMethod.HEAD, "/ShareX?action=openFile&location=sample.txt", cookie, 200);
+            assertStatus(handler, HttpMethod.GET, "/ShareX?action=downloadFiles&data=%5B%5D&filename=test", cookie, 400);
+            for (String action : new String[]{"newF", "delFiles", "renF", "transferFiles", "listApps", "getApp",
+                    "getInfo", "getInstalledPlugins", "pluginPermission"}) {
+                assertStatus(handler, HttpMethod.GET, "/ShareX?action=" + action, cookie, 401);
+            }
+            assertStatus(handler, HttpMethod.POST, "/ShareX/uploadFile", cookie, 401);
+            assertFalse(devices.isSecureApproved(WebSecurity.browserId(secret), false));
+            devices.addDevice(WebSecurity.browserId(secret), Constants.DEVICE_TYPE_DENIED, "Blocked browser");
+            assertBody(handler, HttpMethod.GET, "/ShareX?action=auth", cookie, "denied");
+            assertStatus(handler, HttpMethod.GET, state, cookie, 401);
+            utils.saveInt(Constants.WEB_ACCESS_MODE, Constants.WEB_ACCESS_APPROVAL_REQUIRED);
+            assertStatus(handler, HttpMethod.GET, state, "", 401);
+        } finally {
+            handler.shutdown();
+            utils.deleteDirectory(folder);
+            context.clean();
+        }
+    }
+
+    @Test public void downloadOnlyBrowserStillNeedsConfiguredPassword() {
+        IsolatedContext context = new IsolatedContext();
+        Utils utils = new Utils(context);
+        utils.saveInt(Constants.WEB_ACCESS_MODE, Constants.WEB_ACCESS_READ_ONLY);
+        new WebPasswordSettings(context).save(true, WebSecurity.hashPassword("test password".toCharArray()), 24, true);
+        WebRequestHandler handler = new WebRequestHandler(context, utils, new ServerUtils(context));
+        String cookie = "sx_browser=" + WebSecurity.randomToken();
+        String state = "/ShareX?action=getState";
+        try {
+            assertBody(handler, HttpMethod.GET, "/ShareX?action=auth", "", "password");
+            assertBody(handler, HttpMethod.GET, "/ShareX?action=auth", cookie, "password");
+            assertStatus(handler, HttpMethod.GET, state, cookie, 401);
+            assertStatus(handler, HttpMethod.GET, state, "", 401);
+            FullHttpResponse login = send(handler, HttpMethod.POST, "/ShareX/password", cookie, "{\"password\":\"test password\"}");
+            String authenticated;
+            try {
+                assertEquals(200, login.status().code());
+                authenticated = cookie + "; " + login.headers().get("Set-Cookie").split(";", 2)[0];
+            } finally { login.release(); }
+            assertStatus(handler, HttpMethod.GET, state, authenticated, 200);
+            assertStatus(handler, HttpMethod.POST, "/ShareX/uploadFile", authenticated, 401);
+            utils.saveInt(Constants.WEB_ACCESS_MODE, Constants.WEB_ACCESS_APPROVAL_REQUIRED);
+            assertStatus(handler, HttpMethod.GET, state, authenticated, 401);
+        } finally { handler.shutdown(); context.clean(); }
+    }
+
+    @Test public void fullGuestAccessTurnsOffModificationRestrictionUntilRevoked() throws Exception {
+        IsolatedContext context = new IsolatedContext();
+        Utils utils = new Utils(context);
+        WebRequestHandler handler = new WebRequestHandler(context, utils, new ServerUtils(context));
+        File folder = Files.createTempDirectory(context.getCacheDir().toPath(), "full-web-access-").toFile();
+        handler.setRoot(folder.getAbsolutePath());
+        String secret = WebSecurity.randomToken();
+        String cookie = "sx_browser=" + secret;
+        String createFolder = "/ShareX?action=newF&name=shared&parent=";
+        try (DeviceManager devices = new DeviceManager(context)) {
+            assertTrue(utils.loadSetting(Constants.RESTRICT_MODIFY));
+            utils.saveInt(Constants.WEB_ACCESS_MODE, Constants.WEB_ACCESS_FULL);
+            assertBody(handler, HttpMethod.GET, "/ShareX?action=auth", cookie, "true");
+            assertFalse(utils.loadSetting(Constants.RESTRICT_MODIFY));
+            utils.saveSetting(Constants.PRIVATE_MODE, true);
+            assertStatus(handler, HttpMethod.GET, createFolder, cookie, 403);
+            utils.saveSetting(Constants.PRIVATE_MODE, false);
+            assertStatus(handler, HttpMethod.GET, createFolder, cookie, 200);
+            assertTrue(new File(folder, "shared").isDirectory());
+            assertFalse(devices.isSecureApproved(WebSecurity.browserId(secret), false));
+            utils.saveInt(Constants.WEB_ACCESS_MODE, Constants.WEB_ACCESS_READ_ONLY);
+            assertTrue(utils.loadSetting(Constants.RESTRICT_MODIFY));
+            assertStatus(handler, HttpMethod.GET, createFolder, cookie, 401);
+            assertStatus(handler, HttpMethod.GET, "/ShareX?action=listFiles&location=", cookie, 200);
+            utils.saveInt(Constants.WEB_ACCESS_MODE, Constants.WEB_ACCESS_APPROVAL_REQUIRED);
+            assertStatus(handler, HttpMethod.GET, "/ShareX?action=listFiles&location=", cookie, 401);
+        } finally {
+            handler.shutdown();
+            utils.deleteDirectory(folder);
+            context.clean();
+        }
+    }
+
+    private void assertStatus(WebRequestHandler handler, HttpMethod method, String path, String cookies, int expected) {
+        FullHttpResponse response = send(handler, method, path, cookies, "");
+        try { assertEquals(path, expected, response.status().code()); } finally { response.release(); }
+    }
+
+    private void assertBody(WebRequestHandler handler, HttpMethod method, String path, String cookies, String expected) {
+        FullHttpResponse response = send(handler, method, path, cookies, "");
+        try {
+            assertEquals(path, 200, response.status().code());
+            assertEquals(path, expected, response.content().toString(StandardCharsets.UTF_8));
+        } finally { response.release(); }
+    }
     @Test public void legacyRowsRequireFreshApprovalEvenWithAValidLookingIdentity() {
         IsolatedContext context = new IsolatedContext();
         String token = WebSecurity.randomToken(), id = WebSecurity.browserId(token);

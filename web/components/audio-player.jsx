@@ -1,5 +1,6 @@
 "use client";
 
+import { useI18n } from "@/lib/i18n-provider";
 import { useEffect, useRef, useState } from "react";
 import { Howl, Howler } from "howler";
 import { Music, Pause, Play, Volume2 } from "lucide-react";
@@ -13,6 +14,7 @@ function timestamp(seconds) {
 }
 
 export function AudioPlayer({ item, source, onReady, onError }) {
+  const { t } = useI18n();
   const sound = useRef(null);
   const callbacks = useRef({ onReady, onError });
   callbacks.current = { onReady, onError };
@@ -48,14 +50,14 @@ export function AudioPlayer({ item, source, onReady, onError }) {
     return () => clearInterval(timer);
   }, [playing, seeking]);
 
-  return <div className="flex w-full flex-col gap-5 p-3" aria-label="Audio player">
+  return <div className="flex w-full flex-col gap-5 p-3" aria-label={t("audio_player")}>
     <Music className="mx-auto my-4 size-12 text-muted-foreground" />
-    <Slider aria-label="Audio position" value={[position]} min={0} max={Number.isFinite(duration) && duration > 0 ? duration : 1} step={0.1} disabled={!ready || !Number.isFinite(duration) || duration <= 0}
+    <Slider aria-label={t("audio_position")} value={[position]} min={0} max={Number.isFinite(duration) && duration > 0 ? duration : 1} step={0.1} disabled={!ready || !Number.isFinite(duration) || duration <= 0}
       onValueChange={([value]) => { setSeeking(true); setPosition(value); }} onValueCommit={([value]) => { sound.current?.seek(value); setSeeking(false); }} />
     <div className="flex items-center justify-between gap-4 text-xs tabular-nums text-muted-foreground"><span>{timestamp(position)}</span><span>{timestamp(duration)}</span></div>
     <div className="flex items-center justify-between gap-6">
-      <Button size="icon" disabled={!ready} aria-label={playing ? "Pause audio" : "Play audio"} onClick={() => { if (sound.current?.playing()) sound.current.pause(); else sound.current?.play(); }}>{playing ? <Pause /> : <Play />}</Button>
-      <div className="flex w-36 items-center gap-3"><Volume2 className="size-4 shrink-0 text-muted-foreground" /><Slider aria-label="Volume" value={[volume]} min={0} max={1} step={0.01} onValueChange={([value]) => { setVolume(value); sound.current?.volume(value); }} /></div>
+      <Button size="icon" disabled={!ready} aria-label={playing ? t("pause_audio") : t("play_audio")} onClick={() => { if (sound.current?.playing()) sound.current.pause(); else sound.current?.play(); }}>{playing ? <Pause /> : <Play />}</Button>
+      <div className="flex w-36 items-center gap-3"><Volume2 className="size-4 shrink-0 text-muted-foreground" /><Slider aria-label={t("volume")} value={[volume]} min={0} max={1} step={0.01} onValueChange={([value]) => { setVolume(value); sound.current?.volume(value); }} /></div>
     </div>
     {playError && <p role="status" className="text-sm text-muted-foreground">{playError}</p>}
   </div>;
